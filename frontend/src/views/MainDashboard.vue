@@ -617,6 +617,11 @@ function naverWorldSisePageUrl(symbol) {
 }
 
 /** 백엔드 crawler.fetch_exchange_detail_quote와 동일 (네이버 시장지표 환율) */
+/** 네이버 증권 귀금속 시세 페이지 (예: GCcv1 = COMEX 금 선물) */
+function naverMetalsPageUrl(reutersCode) {
+  return `https://stock.naver.com/marketindex/metals/${encodeURIComponent(reutersCode)}/price`
+}
+
 function naverExchangeDetailPageUrl(marketindexCd) {
   return `https://finance.naver.com/marketindex/exchangeDetail.naver?marketindexCd=${encodeURIComponent(marketindexCd)}`
 }
@@ -703,7 +708,9 @@ function formatIndexPct(v) {
 
 /** PC 카드 전용 보조 정보: 등락 단위(포인트/원) */
 function indexDeltaUnit(idx) {
-  return idx?.cardId === 'USDKRW' ? '원' : 'pt'
+  if (idx?.cardId === 'USDKRW') return '원'
+  if (idx?.cardId === 'GOLD') return '달러'
+  return 'pt'
 }
 
 /** PC 카드 전용 보조 정보: 전일 종가 */
@@ -724,6 +731,7 @@ function indexTrendLabel(prevChange) {
 
 function indexSourceLabel(idx) {
   if (idx?.cardId === 'USDKRW') return '네이버 시장지표'
+  if (idx?.section === 'commodity') return '네이버 원자재 (COMEX, 10분 지연)'
   if (idx?.section === 'domestic') return '네이버 국내지수'
   if (idx?.section === 'global') return '네이버 해외지수'
   return '네이버'
@@ -751,7 +759,7 @@ function formatSignedMoneyWonFull(v) {
 
 async function loadMarketIndices() {
   try {
-    const { data } = await stockApi.getTickerPrices(['KOSPI', 'KOSDAQ', 'NASDAQ', 'SP500', 'USDKRW'])
+    const { data } = await stockApi.getTickerPrices(['KOSPI', 'KOSDAQ', 'DJI', 'NASDAQ', 'SP500', 'USDKRW', 'GOLD'])
 
     const results = []
     // 티커 대소문자 구분 없이 처리하기 위해 키 이름을 대문자로 변환해서 체크
@@ -776,6 +784,16 @@ async function loadMarketIndices() {
         section: 'domestic',
         name: 'KOSDAQ',
         naverUrl: naverSiseIndexPageUrl('KOSDAQ'),
+      })
+    }
+    // 미국 지수: 다우존스 → 나스닥 → S&P 500 순
+    if (normalizedData.DJI) {
+      results.push({
+        ...pickIndexQuote(normalizedData.DJI),
+        cardId: 'DJI',
+        section: 'global',
+        name: '다우존스',
+        naverUrl: naverWorldSisePageUrl('DJI@DJI'),
       })
     }
     if (normalizedData.NASDAQ) {
@@ -805,6 +823,15 @@ async function loadMarketIndices() {
         naverUrl: naverExchangeDetailPageUrl('FX_USDKRW'),
       })
     }
+    if (normalizedData.GOLD) {
+      results.push({
+        ...pickIndexQuote(normalizedData.GOLD),
+        cardId: 'GOLD',
+        section: 'commodity',
+        name: '국제 금 ($/oz)',
+        naverUrl: naverMetalsPageUrl('GCcv1'),
+      })
+    }
     
     marketIndices.value = results
   } catch (e) {
@@ -812,7 +839,8 @@ async function loadMarketIndices() {
   }
 }
 
-/** 상단 시세 카드: 국내증시 → 해외증시 → 환율 순 (데이터 있는 구역만 표시) */
+/** 상단 시세 카드: 국내증시 → 해외증시 → 환율·원자재 순 (데이터 있는 구역만 표시)
+ *  환율(1개)과 금(1개)은 각각 한 행을 차지하면 카드가 전체 폭으로 늘어나 비어 보여서 한 행에 나란히 둔다. */
 const marketIndexSections = computed(() => {
   const domestic = []
   const global = []
@@ -820,12 +848,12 @@ const marketIndexSections = computed(() => {
   for (const idx of marketIndices.value) {
     if (idx.section === 'domestic') domestic.push(idx)
     else if (idx.section === 'global') global.push(idx)
-    else if (idx.section === 'fx') fx.push(idx)
+    else if (idx.section === 'fx' || idx.section === 'commodity') fx.push(idx)
   }
   return [
     { id: 'domestic', title: '국내증시', icon: 'location_city', items: domestic },
     { id: 'global', title: '해외증시', icon: 'public', items: global },
-    { id: 'fx', title: '환율', icon: 'currency_exchange', items: fx },
+    { id: 'fx', title: '환율 · 원자재', icon: 'currency_exchange', items: fx },
   ]
 })
 

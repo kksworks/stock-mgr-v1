@@ -146,16 +146,42 @@ class TestFetchWithMocks(unittest.TestCase):
         self.assertEqual(q["prev_day_change_pct"], -0.19)
         self.assertIn("/marketindex/exchange/FX_USDKRW", mock_get.call_args[0][0])
 
+    def test_fetch_metals_quote(self):
+        payload = {
+            "reutersCode": "GCcv1",
+            "name": "국제 금",
+            "closePrice": "3,743.70",
+            "fluctuations": "-2.10",
+            "fluctuationsRatio": "-0.06",
+        }
+        with patch.object(crawler, "_naver_get_json", return_value=payload) as mock_get:
+            q = crawler.fetch_metals_quote("GCcv1")
+        self.assertEqual(q["price"], 3743.7)
+        self.assertEqual(q["prev_day_change"], -2.1)
+        self.assertEqual(q["prev_day_change_pct"], -0.06)
+        self.assertIn("/marketindex/metals/GCcv1", mock_get.call_args[0][0])
+
+    def test_fetch_metals_quote_empty(self):
+        with patch.object(crawler, "_naver_get_json", return_value={}):
+            self.assertEqual(crawler.fetch_metals_quote("GCcv1").get("price", 0), 0)
+
     def test_fetch_stock_quote_routing(self):
         with patch.object(crawler, "fetch_exchange_detail_quote", return_value={"price": 1}) as fx:
             self.assertEqual(crawler.fetch_stock_quote("USDKRW")["price"], 1)
             fx.assert_called_once_with("FX_USDKRW")
+
+        with patch.object(crawler, "fetch_metals_quote", return_value={"price": 5}) as metal:
+            self.assertEqual(crawler.fetch_stock_quote("GOLD")["price"], 5)
+            self.assertEqual(crawler.fetch_stock_quote("gold")["price"], 5)
+            metal.assert_called_with("GCcv1")
 
         with patch.object(crawler, "fetch_world_sise_quote", return_value={"price": 2}) as world:
             self.assertEqual(crawler.fetch_stock_quote("NASDAQ")["price"], 2)
             world.assert_called_once_with(".IXIC")
             self.assertEqual(crawler.fetch_stock_quote("SP500")["price"], 2)
             world.assert_called_with(".INX")
+            self.assertEqual(crawler.fetch_stock_quote("DJI")["price"], 2)
+            world.assert_called_with(".DJI")
 
         with patch.object(crawler, "fetch_index_price", return_value={"price": 3}) as idx:
             self.assertEqual(crawler.fetch_stock_quote("KOSPI")["price"], 3)
@@ -205,11 +231,17 @@ class TestLiveNaverApis(unittest.TestCase):
     def test_live_nasdaq(self):
         self._assert_valid_quote(crawler.fetch_stock_quote("NASDAQ"))
 
+    def test_live_dji(self):
+        self._assert_valid_quote(crawler.fetch_stock_quote("DJI"))
+
     def test_live_sp500(self):
         self._assert_valid_quote(crawler.fetch_stock_quote("SP500"))
 
     def test_live_usdkrw(self):
         self._assert_valid_quote(crawler.fetch_stock_quote("USDKRW"))
+
+    def test_live_gold(self):
+        self._assert_valid_quote(crawler.fetch_stock_quote("GOLD"))
 
 
 if __name__ == "__main__":

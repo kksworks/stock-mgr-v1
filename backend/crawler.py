@@ -380,6 +380,7 @@ def fetch_stock_prices_parallel(tickers, max_workers=None):
 
 # 해외지수: api.stock.naver.com/index/{symbol}/basic
 _NAVER_WORLD_INDEX_SYMBOL_BY_TICKER = {
+    "DJI": ".DJI",
     "NASDAQ": ".IXIC",
     "SP500": ".INX",
 }
@@ -387,6 +388,12 @@ _NAVER_WORLD_INDEX_SYMBOL_BY_TICKER = {
 # 환율: api.stock.naver.com/marketindex/exchange/{code}
 _NAVER_EXCHANGE_MARKETINDEX_BY_TICKER = {
     "USDKRW": "FX_USDKRW",
+}
+
+# 원자재(귀금속): api.stock.naver.com/marketindex/metals/{reutersCode}
+# GCcv1 = COMEX 금 선물 최근월물 (USD/트로이온스, 10분 지연)
+_NAVER_METALS_MARKETINDEX_BY_TICKER = {
+    "GOLD": "GCcv1",
 }
 
 
@@ -449,6 +456,36 @@ def fetch_exchange_detail_quote(marketindex_cd: str):
         return _empty_quote()
 
 
+def fetch_metals_quote(reuters_code: str):
+    """네이버 stock API 귀금속 시세 (api.stock.naver.com/marketindex/metals/{code}).
+
+    응답 최상위에 closePrice / fluctuations / fluctuationsRatio 가 문자열("3,743.70")로 온다.
+    """
+    url = f"https://api.stock.naver.com/marketindex/metals/{quote(reuters_code, safe='')}"
+    try:
+        data = _naver_get_json(
+            url,
+            _naver_api_headers(
+                f"https://stock.naver.com/marketindex/metals/{quote(reuters_code, safe='')}/price",
+                origin="https://stock.naver.com",
+            ),
+        )
+        if not data:
+            logging.warning("[metals %s] 빈 응답", reuters_code)
+            return _empty_quote()
+        price = _parse_naver_number(data.get("closePriceRaw", data.get("closePrice")))
+        change = _parse_naver_number(data.get("fluctuationsRaw", data.get("fluctuations")))
+        pct = _parse_naver_number(data.get("fluctuationsRatioRaw", data.get("fluctuationsRatio")))
+        quote_data = _quote_from_price_change(price, change, pct)
+        if quote_data.get("price", 0) <= 0:
+            logging.warning("[metals %s] 시세 값을 파싱하지 못했습니다.", reuters_code)
+            return _empty_quote()
+        return quote_data
+    except Exception as e:
+        logging.error("[metals %s] 크롤링 오류: %s", reuters_code, e)
+        return _empty_quote()
+
+
 def fetch_domestic_stock_quote(ticker: str):
     """국내 종목 현재가: api.stock.naver.com 5분봉 차트 API."""
     code = str(ticker).strip()
@@ -506,6 +543,9 @@ def fetch_stock_quote(ticker):
     ex_cd = _NAVER_EXCHANGE_MARKETINDEX_BY_TICKER.get(up_ticker)
     if ex_cd:
         return fetch_exchange_detail_quote(ex_cd)
+    metal_cd = _NAVER_METALS_MARKETINDEX_BY_TICKER.get(up_ticker)
+    if metal_cd:
+        return fetch_metals_quote(metal_cd)
     world_sym = _NAVER_WORLD_INDEX_SYMBOL_BY_TICKER.get(up_ticker)
     if world_sym:
         return fetch_world_sise_quote(world_sym)
