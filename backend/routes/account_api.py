@@ -23,7 +23,7 @@ from backend.account_monthly_trend import (
 from backend import crawler
 from backend import config_loader
 from backend.cache_utils import query_cache
-from backend.time_utils import now_kst, ensure_kst_from_utc_naive
+from backend.time_utils import now_kst, ensure_kst_from_utc_naive, prev_day_basis
 from backend.routes.auth_api import login_required, admin_required
 import pandas as pd
 
@@ -809,10 +809,11 @@ def balances_overview():
     balances = list(balance_collection.find({'account_id': {'$in': account_ids}}))
     balance_map = {b['account_id']: b for b in balances}
 
-    today_str = now_kst().strftime('%Y-%m-%d')
+    # 전일대비는 달력 날짜가 아니라 거래일 기준: 자정~장 시작 전에는 직전 거래일 값을 유지
+    prev_basis_str, prev_day_pending = prev_day_basis()
     hist_today = list(
         balance_history_collection.find(
-            {'account_id': {'$in': account_ids}, 'date': today_str},
+            {'account_id': {'$in': account_ids}, 'date': prev_basis_str},
             {'account_id': 1, 'prev_day_asset_change': 1, 'principal': 1}
         )
     )
@@ -889,6 +890,8 @@ def balances_overview():
             'portfolio_name': lp_name,
             'prev_day_asset_change': prev_day_asset_change,
             'prev_day_return_vs_principal_pct': prev_day_return_vs_principal_pct,
+            'prev_day_basis_date': prev_basis_str,
+            'prev_day_pending': prev_day_pending,
             'history_months': [m for m, _ in _monthly_series],
             'history_points': [v for _, v in _monthly_series],
             'holdings': _holdings_out,
@@ -1340,9 +1343,10 @@ def balance_detail():
             hd['asset_class'] = _lookup_asset_class(ticker_asset_class_map, _t)
         holdings_with_asset_class.append(hd)
 
-    today_str = now.strftime('%Y-%m-%d')
+    # 전일대비는 거래일 기준: 자정~장 시작 전에는 직전 거래일 문서 값을 유지
+    prev_basis_str, prev_day_pending = prev_day_basis(now)
     prev_day_asset_change, prev_day_return_vs_principal_pct = _prev_day_metrics_from_history_today(
-        account_id, today_str, transactions
+        account_id, prev_basis_str, transactions
     )
 
     res_dict = {
@@ -1370,6 +1374,8 @@ def balance_detail():
         'oldest_price_age_minutes': oldest_price_age_minutes,
         'prev_day_asset_change': prev_day_asset_change,
         'prev_day_return_vs_principal_pct': prev_day_return_vs_principal_pct,
+        'prev_day_basis_date': prev_basis_str,
+        'prev_day_pending': prev_day_pending,
     })
     return jsonify(res_dict)
 
@@ -1388,7 +1394,7 @@ def _safe_int_change(raw):
 
 def _prev_day_metrics_from_history_today(account_id, today_str, transactions_sorted):
     """
-    오늘자 balance_history 문서의 prev_day_asset_change(그대로)와,
+    기준 거래일(today_str — 장 시작 전이면 직전 거래일) balance_history 문서의 prev_day_asset_change(그대로)와,
     /balances/history 와 동일하게 해당 일자 원금(_principal_at_date) 대비 변동률(%).
     """
     hist = balance_history_collection.find_one(

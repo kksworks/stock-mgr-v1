@@ -85,7 +85,7 @@
                   <div class="h2 fw-bold mb-0 tabular-nums mt-1" style="color: var(--ui-text);">₩{{ Math.round(totalAssetValue).toLocaleString() }}</div>
                 </div>
                 <div v-if="detail.prev_day_asset_change != null" class="col-12 col-md-auto text-md-end ps-md-4 balance-prevday-col">
-                  <span class="text-muted fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">전일 대비</span>
+                  <span class="text-muted fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">전일 대비</span><span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span>
                   <div class="d-flex align-items-center justify-content-md-end gap-2 fw-bold mt-1" :class="prevDayChangeClass(detail.prev_day_asset_change)">
                     <div class="d-flex align-items-center gap-0" style="font-size: 1.35rem;">
                       <MaterialIcon :name="detail.prev_day_asset_change >= 0 ? 'arrow_drop_up' : 'arrow_drop_down'" size="1.6rem" />
@@ -672,6 +672,7 @@ import {
   formatPrevDayMoney,
   formatPrevDayPercent,
   prevDayChangeClass,
+  getPrevDayPending,
 } from '../utils/prevDayAsset'
 
 // --- Chart.js ---
@@ -715,6 +716,8 @@ const emit = defineEmits(['flash'])
 const route = useRoute()
 const accountId = computed(() => route.params.accountId ? decodeURIComponent(route.params.accountId) : '')
 const detail = ref(null)
+/** 장 시작 전(자정~09:00, 주말)이면 전일대비는 직전 거래일 값 — '업데이트 전' 플래그 표시용 */
+const prevDayPending = computed(() => getPrevDayPending(detail.value))
 const error = ref('')
 const loading = ref(true)
 const priceRefreshing = ref(false)

@@ -961,6 +961,33 @@ h6 .ms-fin-icon {
   --bs-table-color: var(--ui-text-subtle);
 }
 
+/* 전일대비 "업데이트 전" 플래그 — 장 시작 전(자정~09:00, 주말)에 직전 거래일 값을 보여줄 때 */
+.prevday-pending-flag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-alert-warning-text);
+  background: var(--ui-alert-warning-bg);
+  border: 1px solid var(--ui-alert-warning-border);
+  cursor: help;
+}
+
+/* 브랜드 색 면(대시보드 히어로) 위에서는 같은 색 계열 반투명 */
+.prevday-pending-flag--on-hero {
+  color: var(--ui-hero-text);
+  background: color-mix(in srgb, var(--ui-hero-text) 16%, transparent);
+  border-color: color-mix(in srgb, var(--ui-hero-text) 35%, transparent);
+}
+
 /* Headings */
 .stock-theme h1 {
   font-size: 1.34rem;

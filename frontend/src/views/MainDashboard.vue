@@ -94,6 +94,7 @@
                 </span>
                 <div class="dash-portfolio-hero-label fw-bold mt-1">
                   전일대비 {{ formatPrevDayPercent(portfolioTotals.prev_day_return_vs_principal_pct) }}
+                  <span v-if="prevDayPending.pending" class="prevday-pending-flag prevday-pending-flag--on-hero" :title="prevDayPending.title">업데이트 전</span>
                 </div>
               </div>
               <div class="dash-portfolio-hero__stats">
@@ -185,7 +186,7 @@
                       </div>
                     </div>
                     <div v-if="group.prev_day_return_vs_principal_pct != null" class="dashboard-group-kpi-item">
-                      <div class="dashboard-group-kpi-label">전일대비</div>
+                      <div class="dashboard-group-kpi-label">전일대비<span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span></div>
                       <div class="dashboard-group-kpi-value" :class="prevDayChangeClass(group.prev_day_change_sum)">
                         {{ formatPrevDayMoney(group.prev_day_change_sum) }}
                         <span class="dashboard-kpi-pct" :class="pctFlagClass(group.prev_day_change_sum)">{{ formatPrevDayPercent(group.prev_day_return_vs_principal_pct) }}</span>
@@ -294,7 +295,7 @@
                         </div>
                         <!-- 전일대비 -->
                         <div v-if="acc.prev_day_return_vs_principal_pct != null" class="dash-acc-row__metric">
-                          <div class="dash-acc-row__metric-label">전일대비</div>
+                          <div class="dash-acc-row__metric-label">전일대비<span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span></div>
                           <div class="dash-acc-row__metric-value" :class="prevDayChangeClass(acc.prev_day_asset_change)">
                             {{ formatPrevDayMoney(acc.prev_day_asset_change) }}
                             <span class="dash-acc-row__metric-pct" :class="pctFlagClass(acc.prev_day_asset_change)">{{ formatPrevDayPercent(acc.prev_day_return_vs_principal_pct) }}</span>
@@ -468,6 +469,7 @@ import {
   formatPrevDayMoney,
   formatPrevDayPercent,
   prevDayChangeClass,
+  getPrevDayPending,
 } from '../utils/prevDayAsset'
 import { Line, Bar } from 'vue-chartjs'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
@@ -1075,6 +1077,9 @@ const settingsAccountList = computed(() => {
   }
   return list
 })
+
+/** 장 시작 전(자정~09:00, 주말)이면 전일대비는 직전 거래일 값 — '업데이트 전' 플래그 표시용 */
+const prevDayPending = computed(() => getPrevDayPending(overview.value))
 
 const filteredOverview = computed(() => {
   let list = overview.value

@@ -92,7 +92,7 @@
                   </div>
                 </div>
                 <div v-if="group.prevDayReturnPct != null" class="balance-group-kpi-item">
-                  <div class="balance-group-kpi-label">전일대비</div>
+                  <div class="balance-group-kpi-label">전일대비<span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span></div>
                   <div class="balance-group-kpi-value" :class="prevDayChangeClass(group.prevDayChangeSum)">
                     {{ formatPrevDayMoney(group.prevDayChangeSum) }}
                     <span class="balance-kpi-pct" :class="pctFlagClass(group.prevDayChangeSum)">{{ formatPrevDayPercent(group.prevDayReturnPct) }}</span>
@@ -157,7 +157,7 @@
                     </div>
                   </div>
                   <div v-if="acc.prev_day_return_vs_principal_pct != null" class="balance-row__metric">
-                    <div class="balance-row__metric-label">전일대비</div>
+                    <div class="balance-row__metric-label">전일대비<span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span></div>
                     <div class="balance-row__metric-value" :class="prevDayChangeClass(acc.prev_day_asset_change)">
                       {{ formatPrevDayMoney(acc.prev_day_asset_change) }}
                       <span class="balance-row__metric-pct" :class="pctFlagClass(acc.prev_day_asset_change)">{{ formatPrevDayPercent(acc.prev_day_return_vs_principal_pct) }}</span>
@@ -228,7 +228,7 @@
                   </div>
                 </div>
                 <div v-if="sharedAccountsSummary.prevDayReturnPct != null" class="balance-group-kpi-item">
-                  <div class="balance-group-kpi-label">전일대비</div>
+                  <div class="balance-group-kpi-label">전일대비<span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span></div>
                   <div class="balance-group-kpi-value" :class="prevDayChangeClass(sharedAccountsSummary.prevDayChangeSum)">
                     {{ formatPrevDayMoney(sharedAccountsSummary.prevDayChangeSum) }}
                     <span class="balance-kpi-pct" :class="pctFlagClass(sharedAccountsSummary.prevDayChangeSum)">{{ formatPrevDayPercent(sharedAccountsSummary.prevDayReturnPct) }}</span>
@@ -294,7 +294,7 @@
                     </div>
                   </div>
                   <div v-if="acc.prev_day_return_vs_principal_pct != null" class="balance-row__metric">
-                    <div class="balance-row__metric-label">전일대비</div>
+                    <div class="balance-row__metric-label">전일대비<span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span></div>
                     <div class="balance-row__metric-value" :class="prevDayChangeClass(acc.prev_day_asset_change)">
                       {{ formatPrevDayMoney(acc.prev_day_asset_change) }}
                       <span class="balance-row__metric-pct" :class="pctFlagClass(acc.prev_day_asset_change)">{{ formatPrevDayPercent(acc.prev_day_return_vs_principal_pct) }}</span>
@@ -351,12 +351,15 @@ import {
   formatPrevDayMoney,
   formatPrevDayPercent,
   prevDayChangeClass,
+  getPrevDayPending,
 } from '../utils/prevDayAsset'
 
 const emit = defineEmits(['flash'])
 const router = useRouter()
 
 const overview = ref([])
+/** 장 시작 전(자정~09:00, 주말)이면 전일대비는 직전 거래일 값 — '업데이트 전' 플래그 표시용 */
+const prevDayPending = computed(() => getPrevDayPending(overview.value))
 const loading = ref(true)
 const refreshing = ref(false)
 const categories = ref([])
