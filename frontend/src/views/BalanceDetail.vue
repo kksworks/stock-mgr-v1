@@ -82,7 +82,7 @@
               <div class="row align-items-center g-3">
                 <div class="col-12 col-md-auto flex-grow-1">
                   <span class="text-muted fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">현재 평가 자산</span>
-                  <div class="h2 fw-bold mb-0 tabular-nums mt-1" style="color: var(--ui-text);">₩{{ Math.round(totalAssetValue).toLocaleString() }}</div>
+                  <div class="h2 fw-bold mb-0 tabular-nums mt-1" style="color: var(--ui-primary);">₩{{ Math.round(totalAssetValue).toLocaleString() }}</div>
                 </div>
                 <div v-if="detail.prev_day_asset_change != null" class="col-12 col-md-auto text-md-end ps-md-4 balance-prevday-col">
                   <span class="text-muted fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">전일 대비</span><span v-if="prevDayPending.pending" class="prevday-pending-flag" :title="prevDayPending.title">업데이트 전</span>
@@ -134,7 +134,11 @@
                  <div class="d-flex flex-column gap-3">
                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2" :style="{ borderColor: 'var(--ui-border) !important' }">
                      <span class="text-muted small fw-bold">최종 리밸런싱</span>
-                     <span class="fw-bold" :style="{ color: 'var(--ui-text)' }">{{ detail.last_rebalanced_date || '-' }} <span class="text-muted small ms-1 fw-medium" v-if="daysSinceLastRebalanced">({{ daysSinceLastRebalanced }})</span></span>
+                     <!-- PC 3열에서는 칸이 좁아 날짜와 경과일을 한 줄에 두면 줄바꿈이 깨진다 — 경과일은 날짜 아래 작은 줄로 -->
+                     <span class="balance-stat-stack">
+                       <span class="fw-bold tabular-nums" :style="{ color: 'var(--ui-text)' }">{{ detail.last_rebalanced_date || '-' }}</span>
+                       <span v-if="daysSinceLastRebalanced" class="balance-stat-sub">{{ daysSinceLastRebalanced }}</span>
+                     </span>
                    </div>
                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2" :style="{ borderColor: 'var(--ui-border) !important' }">
                      <span class="text-muted small fw-bold">데이터 업데이트</span>
@@ -150,13 +154,15 @@
       <!-- Right: Asset Allocation Card -->
       <div class="col-12 col-lg-5 col-xl-4">
         <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden" :style="{ background: 'var(--ui-surface)', borderTop: `6px solid ${themeColor}` }">
-          <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
-             <div class="balance-asset-pie-wrap w-100" style="height: 240px; position: relative;">
-               <Doughnut
+          <div class="card-body p-4 d-flex flex-column justify-content-center">
+             <div class="balance-chart-label" :style="{ '--chart-label-color': themeColor }">자산분류별 비중</div>
+             <!-- 대시보드 '자산분류별 비중'과 같은 수평 막대 — 항목 수에 맞춰 높이 조절 -->
+             <div class="balance-asset-bar-wrap w-100" :style="{ height: assetBarChartHeight + 'px' }">
+               <Bar
                   v-if="detailedHoldingsPieData.data.length"
-                  :data="doughnutChartConfig"
-                  :options="doughnutOptions"
-                  :plugins="[ChartDataLabels, balanceCenterTextPlugin]"
+                  :data="assetBarChartConfig"
+                  :options="assetBarOptions"
+                  :plugins="[ChartDataLabels]"
                />
                <div v-else class="h-100 d-flex align-items-center justify-content-center text-muted small">
                   보유 자산 없음
@@ -676,7 +682,7 @@ import {
 } from '../utils/prevDayAsset'
 
 // --- Chart.js ---
-import { Line, Doughnut } from 'vue-chartjs'
+import { Line, Bar } from 'vue-chartjs'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
 import {
   Chart as ChartJS,
@@ -688,9 +694,7 @@ import {
   LinearScale,
   PointElement,
   CategoryScale,
-  ArcElement,
   LineController,
-  DoughnutController,
   BarElement,
   BarController,
 } from 'chart.js'
@@ -704,9 +708,7 @@ ChartJS.register(
   LinearScale,
   PointElement,
   CategoryScale,
-  ArcElement,
   LineController,
-  DoughnutController,
   BarElement,
   BarController
 )
@@ -1071,23 +1073,6 @@ const chartOptions = computed(() => {
 const CHART_CHROME = getChartChrome()
 const CHART_COLORS = [...getCategoryPalette(), CHART_CHROME.neutral]
 
-const balanceCenterTextPlugin = {
-  id: 'balanceCenterText',
-  beforeDraw(chart) {
-    if (!chart.chartArea) return
-    const { ctx, chartArea: { width, height, top } } = chart
-    ctx.save()
-    const centerX = width / 2
-    const centerY = top + height / 2
-    ctx.font = `600 9px ${CHART_CHROME.font}`
-    ctx.fillStyle = CHART_CHROME.muted
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('ASSET MIX', centerX, centerY)
-    ctx.restore()
-  },
-}
-
 const detailedHoldingsPieData = computed(() => {
   if (!detail.value) return { labels: [], data: [] }
   const map = new Map()
@@ -1122,56 +1107,77 @@ const detailedHoldingsPieData = computed(() => {
   return { labels, data }
 })
 
-const doughnutChartConfig = computed(() => {
+/** 막대그래프: 대시보드(MainDashboard groupBarChartConfig)와 동일하게 배열을 뒤집어 그린다 */
+const assetBarChartConfig = computed(() => {
   const { labels, data } = detailedHoldingsPieData.value
   const bg = labels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length])
   return {
-    labels,
+    labels: [...labels].reverse(),
     datasets: [
       {
-        data,
-        backgroundColor: bg,
-        borderWidth: 2,
-        borderColor: getChartChrome().surface,
+        data: [...data].reverse(),
+        backgroundColor: [...bg].reverse(),
+        borderRadius: 0,
+        barPercentage: 0.72,
       },
     ],
   }
 })
 
-const doughnutOptions = {
+/** 분류 항목 수에 맞춰 막대그래프 높이 조절 (대시보드와 같은 규칙) */
+const assetBarChartHeight = computed(() => {
+  const count = detailedHoldingsPieData.value.data.length
+  return Math.max(160, Math.min(320, 44 + count * 34))
+})
+
+/** 대시보드 자산분류 막대와 같은 옵션: 막대 끝에 비중(%)만, 금액은 툴팁 */
+const assetBarOptions = {
+  indexAxis: 'y',
   responsive: true,
   maintainAspectRatio: false,
-  cutout: '68%',
   animation: false,
+  layout: {
+    padding: { right: 44 },
+  },
   plugins: {
     legend: { display: false },
     datalabels: {
-      color: '#ffffff',
-      anchor: 'center',
-      align: 'center',
-      font: { weight: '700', size: 10, family: CHART_CHROME.font },
+      color: CHART_CHROME.muted,
+      anchor: 'end',
+      align: 'end',
+      offset: 4,
+      clamp: true,
+      font: { weight: '600', size: 11, family: CHART_CHROME.font },
       formatter: (value, ctx) => {
         const v = Number(value)
         if (!Number.isFinite(v) || v <= 0) return null
         const arr = ctx.chart?.data?.datasets?.[0]?.data || []
         const total = arr.reduce((a, b) => a + Number(b || 0), 0) || 1
-        const pct = (v / total) * 100
-        if (pct < 10) return null
-        const label = ctx.chart.data.labels[ctx.dataIndex]
-        return `${label}\n${pct.toFixed(0)}%`
+        return `${((v / total) * 100).toFixed(1)}%`
       },
-      textAlign: 'center',
-      textStrokeWidth: 0,
     },
     tooltip: {
       callbacks: {
         label: (ctx) => {
-          const v = Number(ctx.raw ?? ctx.parsed ?? 0)
+          const v = Number(ctx.raw ?? ctx.parsed?.x ?? 0)
           const arr = ctx.dataset?.data || []
           const total = arr.reduce((a, b) => a + Number(b || 0), 0) || 1
           const pct = ((v / total) * 100).toFixed(1)
           return `${ctx.label}: ₩${v.toLocaleString()} (${pct}%)`
         },
+      },
+    },
+  },
+  scales: {
+    x: {
+      display: false,
+      grid: { display: false },
+    },
+    y: {
+      grid: { display: false },
+      ticks: {
+        font: { size: 11, weight: '600', family: CHART_CHROME.font },
+        color: CHART_CHROME.text,
       },
     },
   },
@@ -1764,6 +1770,64 @@ const withdrawalSimulation = computed(() => {
 
 .chart-header {
   background: var(--ui-surface-soft) !important;
+}
+
+/* 자산분류별 비중 — 대시보드 .dashboard-chart-label 과 같은 모양 */
+/* 요약 통계(투자 원금·현금 잔액·…·최종 리밸런싱): 라벨·값이 좁은 칸에서 글자 단위로 쪼개지지 않도록 */
+.stats-flat-grid .text-muted.small.fw-bold {
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-right: 0.75rem;
+}
+
+.stats-flat-grid .fw-bold {
+  white-space: nowrap;
+}
+
+/* 행 높이 통일 — 두 줄짜리(최종 리밸런싱) 행이 있어도 3열의 구분선이 같은 높이에 맞도록 */
+.stats-flat-grid .border-bottom {
+  min-height: 3rem;
+}
+
+/* 값 + 보조 정보(경과일)를 오른쪽 정렬로 두 줄 배치 */
+.balance-stat-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.balance-stat-sub {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ui-text-muted);
+  white-space: nowrap;
+}
+
+.balance-chart-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ui-text-muted);
+  letter-spacing: 0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.balance-chart-label::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 1px;
+  background: var(--chart-label-color, var(--ui-primary));
+}
+
+.balance-asset-bar-wrap {
+  position: relative;
+  padding: 0.5rem 0.25rem 0.25rem;
 }
 
 .chart-body {

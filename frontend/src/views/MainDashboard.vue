@@ -2521,10 +2521,10 @@ function isSharedAccount(acc) {
   padding: 0.5rem 0.5rem 0.25rem;
 }
 
-/* ── 포트폴리오 ROI 히어로: 전체 폭 한 행 — 이 페이지에서 가장 먼저 봐야 할 숫자. 그라데이션 없이 단색 브랜드 면 ── */
+/* ── 포트폴리오 ROI 히어로: 전체 폭 한 행 — 이 페이지에서 가장 먼저 봐야 할 숫자, 생기 있는 그라데이션 면으로 강조 ── */
 .dash-portfolio-hero {
   background: var(--ui-hero-bg) !important;
-  border: 1px solid var(--ui-hero-bg) !important;
+  border: none !important;
 }
 
 .dash-portfolio-hero-label,

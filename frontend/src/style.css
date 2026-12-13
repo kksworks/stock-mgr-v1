@@ -4,7 +4,7 @@
   --ui-bg: #f4f7fb;
   --ui-bg-top: #f4f7fb;
   --ui-surface: #ffffff;
-  --ui-surface-soft: #eef3f8;
+  --ui-surface-soft: #f3f6fa;
   --ui-border: #e1e7ef;
   --ui-border-strong: #cdd6e2;
   --ui-text: #141b2b;
@@ -34,9 +34,9 @@
   /* 숫자 전용 폰트 — 본문과 동일한 한글 폰트로 통일 (코드용 모노스페이스 폰트는 한글 글리프가 없어 "억"/"만원" 같은 단위가 다른 폰트로 깨져 보임) */
   --ui-num-font: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --ui-nav-bg: rgba(255, 255, 255, 0.94);
-  --ui-card-header-bg: #f9fbfd;
+  --ui-card-header-bg: #ffffff;
   --ui-table-head-bg: #f5f8fc;
-  --ui-table-row-alt: #f9fbfd;
+  --ui-table-row-alt: #fafcfe;
   --ui-table-row-hover: #eef5ff;
   --ui-alert-success-bg: #e9f9f0;
   --ui-alert-success-border: #b5ebcc;
@@ -61,7 +61,7 @@
   --ui-btn-pad-x: 1rem;
   --ui-btn-pad-x-sm: 0.75rem;
   /* 플랫: 그림자 대신 1px 테두리로 면을 구분 */
-  --ui-shadow: none;
+  --ui-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 8px rgba(16, 24, 40, 0.04);
   --ui-shadow-pop: 0 4px 16px rgba(16, 24, 40, 0.08);
   --ui-shadow-nav: none;
   --ui-backdrop: rgba(15, 23, 42, 0.45);
@@ -92,9 +92,10 @@
   --ui-table-section-rebal-bg: color-mix(in srgb, var(--color-category-6) 9%, var(--ui-surface));
   --ui-table-section-rebal-border: color-mix(in srgb, var(--color-category-6) 28%, var(--ui-surface));
   --ui-table-section-rebal-text: var(--color-category-6);
-  --ui-form-disabled-bg: #eef3f8;
+  --ui-form-disabled-bg: #f3f6fa;
   /* 대시보드 히어로: 단색 브랜드 면 */
-  --ui-hero-bg: var(--ui-primary-fill);
+  /* 대시보드 히어로: 페이지의 유일한 강조 면이라 생기 있게 에메랄드→스카이 그라데이션 */
+  --ui-hero-bg: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
   --ui-hero-text: #ffffff;
 
   /* 분류(그룹) 색: 맑고 산뜻하되 원색보다 한 단계 부드러운 팔레트 — 각 분류가 카드 테두리·차트 선 색으로 그대로 이어짐 */
@@ -182,7 +183,7 @@
   --ui-table-section-rebal-border: color-mix(in srgb, var(--color-category-6) 40%, var(--ui-surface));
   --ui-table-section-rebal-text: color-mix(in srgb, var(--color-category-6) 45%, white);
   --ui-form-disabled-bg: #16203a;
-  --ui-hero-bg: color-mix(in srgb, var(--ui-primary) 55%, #0b1220);
+  --ui-hero-bg: linear-gradient(135deg, #0f9f70 0%, #0b86c2 100%);
   --ui-hero-text: #f2f6fb;
 }
 
@@ -401,7 +402,7 @@ h6 .ms-fin-icon {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
-  box-shadow: none;
+  box-shadow: var(--ui-shadow);
   color: var(--ui-text);
 }
 
@@ -410,12 +411,12 @@ h6 .ms-fin-icon {
   border: 1px solid var(--ui-border) !important;
 }
 
-/* 페이지 전반의 Bootstrap 그림자 유틸리티를 평면화 (모달·드롭다운처럼 떠 있는 요소만 얕은 그림자) */
+/* Bootstrap 그림자 유틸리티는 모두 아주 옅은 공용 그림자 하나로 통일 (모달·드롭다운만 조금 더 띄움) */
 .stock-theme .shadow-sm,
 .stock-theme .shadow,
 .stock-theme .shadow-lg,
 .stock-theme .shadow-xs {
-  box-shadow: none !important;
+  box-shadow: var(--ui-shadow) !important;
 }
 
 .stock-theme .modal-content,
@@ -864,26 +865,32 @@ h6 .ms-fin-icon {
 .stock-theme .badge.bg-danger,
 .stock-theme .badge.bg-success,
 .stock-theme .badge.bg-warning,
-.stock-theme .badge.bg-info,
-.stock-theme .badge.bg-secondary,
-.stock-theme .badge.bg-dark {
+.stock-theme .badge.bg-info {
   --_c: var(--ui-neutral);
-  background: color-mix(in srgb, var(--_c) 11%, var(--ui-surface)) !important;
-  color: var(--_c) !important;
-  border: 1px solid color-mix(in srgb, var(--_c) 26%, var(--ui-surface));
+  background: var(--_c) !important;
+  color: #fff !important;
+  border: 1px solid var(--_c);
 }
 /* 금융 규칙: 매수/상승 = 레드(--ui-up), 매도/하락 = 블루(--ui-down) */
 .stock-theme .badge.bg-danger { --_c: var(--ui-up); }
 .stock-theme .badge.bg-primary { --_c: var(--ui-down); }
 .stock-theme .badge.bg-success { --_c: var(--ui-success); }
 .stock-theme .badge.bg-warning { --_c: var(--ui-warning); }
-.stock-theme .badge.bg-info { --_c: var(--ui-primary); }
+.stock-theme .badge.bg-info { --_c: var(--ui-primary-fill); }
 
-:root[data-theme="dark"] .stock-theme .badge.bg-success,
-:root[data-theme="dark"] .stock-theme .badge.bg-warning,
-:root[data-theme="dark"] .stock-theme .badge.bg-secondary,
-:root[data-theme="dark"] .stock-theme .badge.bg-dark {
-  color: color-mix(in srgb, var(--_c) 50%, white) !important;
+/* 회색 계열 뱃지는 옅은 면으로 (정보 위계가 낮은 라벨) */
+.stock-theme .badge.bg-secondary,
+.stock-theme .badge.bg-dark {
+  background: var(--ui-surface-soft) !important;
+  color: var(--ui-text-subtle) !important;
+  border: 1px solid var(--ui-border);
+}
+
+/* bg-opacity-10 등 옅은 변형은 원래 의도대로 틴트 유지 */
+.stock-theme .badge.bg-opacity-10 {
+  background: color-mix(in srgb, var(--_c) 12%, var(--ui-surface)) !important;
+  color: var(--_c) !important;
+  border-color: color-mix(in srgb, var(--_c) 28%, var(--ui-surface));
 }
 
 /* 프로젝트 공용 소프트 배지 (여러 화면에서 bg-primary-soft 사용) */
