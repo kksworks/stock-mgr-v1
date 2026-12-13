@@ -161,6 +161,21 @@ class TestFetchWithMocks(unittest.TestCase):
         self.assertEqual(q["prev_day_change_pct"], -0.06)
         self.assertIn("/marketindex/metals/GCcv1", mock_get.call_args[0][0])
 
+    def test_fetch_marketindex_quote_standard_interest(self):
+        payload = {
+            "categoryType": "standardInterest",
+            "reutersCode": "USFOMC=ECIX",
+            "closePrice": "4.25",
+            "fluctuations": "0.25",
+            "fluctuationsRatio": "-",
+        }
+        with patch.object(crawler, "_naver_get_json", return_value=payload) as mock_get:
+            q = crawler.fetch_marketindex_quote("standardInterest", "USA")
+        self.assertAlmostEqual(q["price"], 4.25)
+        self.assertAlmostEqual(q["prev_day_change"], 0.25)
+        self.assertIsNone(q["prev_day_change_pct"])  # "-" → 등락률 없음
+        self.assertIn("/marketindex/standardInterest/USA", mock_get.call_args[0][0])
+
     def test_fetch_metals_quote_empty(self):
         with patch.object(crawler, "_naver_get_json", return_value={}):
             self.assertEqual(crawler.fetch_metals_quote("GCcv1").get("price", 0), 0)
@@ -170,10 +185,14 @@ class TestFetchWithMocks(unittest.TestCase):
             self.assertEqual(crawler.fetch_stock_quote("USDKRW")["price"], 1)
             fx.assert_called_once_with("FX_USDKRW")
 
-        with patch.object(crawler, "fetch_metals_quote", return_value={"price": 5}) as metal:
+        with patch.object(crawler, "fetch_marketindex_quote", return_value={"price": 5}) as mi:
             self.assertEqual(crawler.fetch_stock_quote("GOLD")["price"], 5)
             self.assertEqual(crawler.fetch_stock_quote("gold")["price"], 5)
-            metal.assert_called_with("GCcv1")
+            mi.assert_called_with("metals", "GCcv1")
+            self.assertEqual(crawler.fetch_stock_quote("FEDRATE")["price"], 5)
+            mi.assert_called_with("standardInterest", "USA")
+            self.assertEqual(crawler.fetch_stock_quote("KORRATE")["price"], 5)
+            mi.assert_called_with("standardInterest", "KOR")
 
         with patch.object(crawler, "fetch_world_sise_quote", return_value={"price": 2}) as world:
             self.assertEqual(crawler.fetch_stock_quote("NASDAQ")["price"], 2)
@@ -242,6 +261,17 @@ class TestLiveNaverApis(unittest.TestCase):
 
     def test_live_gold(self):
         self._assert_valid_quote(crawler.fetch_stock_quote("GOLD"))
+
+    def test_live_fedrate(self):
+        q = crawler.fetch_stock_quote("FEDRATE")
+        # 기준금리는 등락률이 없으므로 가격·변동폭만 확인
+        self.assertGreater(q["price"], 0)
+        self.assertIsNotNone(q["prev_day_change"])
+
+    def test_live_korrate(self):
+        q = crawler.fetch_stock_quote("KORRATE")
+        self.assertGreater(q["price"], 0)
+        self.assertIsNotNone(q["prev_day_change"])
 
 
 if __name__ == "__main__":

@@ -390,10 +390,15 @@ _NAVER_EXCHANGE_MARKETINDEX_BY_TICKER = {
     "USDKRW": "FX_USDKRW",
 }
 
-# 원자재(귀금속): api.stock.naver.com/marketindex/metals/{reutersCode}
-# GCcv1 = COMEX 금 선물 최근월물 (USD/트로이온스, 10분 지연)
-_NAVER_METALS_MARKETINDEX_BY_TICKER = {
-    "GOLD": "GCcv1",
+# 시장지표(원자재·금리): api.stock.naver.com/marketindex/{category}/{code}
+# - GOLD   : metals/GCcv1          = COMEX 금 선물 최근월물 (USD/트로이온스, 10분 지연)
+# - FEDRATE: standardInterest/USA  = 미국 기준금리(FOMC, %). fluctuations 는 직전 FOMC 결정 대비 변동폭이며
+#            fluctuationsRatio 는 "-" 로 와서 등락률은 None 이 된다.
+# - KORRATE: standardInterest/KOR  = 한국 기준금리(한국은행, %). 형식은 FEDRATE 와 동일
+_NAVER_MARKETINDEX_BY_TICKER = {
+    "GOLD": ("metals", "GCcv1"),
+    "FEDRATE": ("standardInterest", "USA"),
+    "KORRATE": ("standardInterest", "KOR"),
 }
 
 
@@ -456,34 +461,42 @@ def fetch_exchange_detail_quote(marketindex_cd: str):
         return _empty_quote()
 
 
-def fetch_metals_quote(reuters_code: str):
-    """네이버 stock API 귀금속 시세 (api.stock.naver.com/marketindex/metals/{code}).
+def fetch_marketindex_quote(category: str, reuters_code: str):
+    """네이버 stock API 시장지표 시세 (api.stock.naver.com/marketindex/{category}/{code}).
 
-    응답 최상위에 closePrice / fluctuations / fluctuationsRatio 가 문자열("3,743.70")로 온다.
+    metals(귀금속)·standardInterest(기준금리) 공통: 응답 최상위에 closePrice / fluctuations / fluctuationsRatio 가
+    문자열("3,743.70", "4.25")로 온다. 값이 없으면 "-" 로 와서 None 처리된다.
     """
-    url = f"https://api.stock.naver.com/marketindex/metals/{quote(reuters_code, safe='')}"
+    tag = f"{category} {reuters_code}"
+    code_path = quote(reuters_code, safe='')
+    url = f"https://api.stock.naver.com/marketindex/{quote(category, safe='')}/{code_path}"
     try:
         data = _naver_get_json(
             url,
             _naver_api_headers(
-                f"https://stock.naver.com/marketindex/metals/{quote(reuters_code, safe='')}/price",
+                f"https://stock.naver.com/marketindex/{quote(category, safe='')}/{code_path}/price",
                 origin="https://stock.naver.com",
             ),
         )
         if not data:
-            logging.warning("[metals %s] 빈 응답", reuters_code)
+            logging.warning("[%s] 빈 응답", tag)
             return _empty_quote()
         price = _parse_naver_number(data.get("closePriceRaw", data.get("closePrice")))
         change = _parse_naver_number(data.get("fluctuationsRaw", data.get("fluctuations")))
         pct = _parse_naver_number(data.get("fluctuationsRatioRaw", data.get("fluctuationsRatio")))
         quote_data = _quote_from_price_change(price, change, pct)
         if quote_data.get("price", 0) <= 0:
-            logging.warning("[metals %s] 시세 값을 파싱하지 못했습니다.", reuters_code)
+            logging.warning("[%s] 시세 값을 파싱하지 못했습니다.", tag)
             return _empty_quote()
         return quote_data
     except Exception as e:
-        logging.error("[metals %s] 크롤링 오류: %s", reuters_code, e)
+        logging.error("[%s] 크롤링 오류: %s", tag, e)
         return _empty_quote()
+
+
+def fetch_metals_quote(reuters_code: str):
+    """하위 호환: 귀금속 시세."""
+    return fetch_marketindex_quote("metals", reuters_code)
 
 
 def fetch_domestic_stock_quote(ticker: str):
@@ -543,9 +556,9 @@ def fetch_stock_quote(ticker):
     ex_cd = _NAVER_EXCHANGE_MARKETINDEX_BY_TICKER.get(up_ticker)
     if ex_cd:
         return fetch_exchange_detail_quote(ex_cd)
-    metal_cd = _NAVER_METALS_MARKETINDEX_BY_TICKER.get(up_ticker)
-    if metal_cd:
-        return fetch_metals_quote(metal_cd)
+    mi = _NAVER_MARKETINDEX_BY_TICKER.get(up_ticker)
+    if mi:
+        return fetch_marketindex_quote(*mi)
     world_sym = _NAVER_WORLD_INDEX_SYMBOL_BY_TICKER.get(up_ticker)
     if world_sym:
         return fetch_world_sise_quote(world_sym)

@@ -52,13 +52,13 @@
                                   size="1.15rem" />
                   </div>
                   <div class="dashboard-index-card-main d-flex justify-content-between gap-2">
-                    <span class="tabular-nums dashboard-index-price">{{ formatIndexPrice(idx.price) }}</span>
+                    <span class="tabular-nums dashboard-index-price">{{ formatIndexPrice(idx.price, idx) }}</span>
                     <div class="dashboard-index-delta d-flex gap-1">
                       <span class="dashboard-index-delta-amount tabular-nums" :class="indexTrendClass(idx.prev_day_change)">
                         <MaterialIcon :name="indexTrendIcon(idx.prev_day_change)" size="0.95rem" />
-                        {{ formatIndexDelta(idx.prev_day_change) }}{{ indexDeltaUnit(idx) }}
+                        {{ formatIndexDelta(idx.prev_day_change, idx) }}{{ indexDeltaUnit(idx) }}
                       </span>
-                      <span class="dashboard-index-pct-flag tabular-nums" :class="indexPctBadgeClass(idx.prev_day_change_pct)">
+                      <span v-if="idx.prev_day_change_pct != null" class="dashboard-index-pct-flag tabular-nums" :class="indexPctBadgeClass(idx.prev_day_change_pct)">
                         {{ formatIndexPct(idx.prev_day_change_pct) }}
                       </span>
                     </div>
@@ -68,7 +68,7 @@
                       {{ formatIndexPriceUpdateLine(idx) }}
                     </span>
                     <span class="dashboard-index-prevclose d-none d-xl-inline-flex tabular-nums text-muted">
-                      전일종가 {{ formatIndexPrevClose(idx) }}
+                      {{ indexCardFormat(idx).prevLabel || '전일종가' }} {{ formatIndexPrevClose(idx) }}
                     </span>
                   </div>
                 </div>
@@ -699,17 +699,37 @@ function pctFlagClass(n) {
   return v > 0 ? 'bg-profit-soft' : 'bg-loss-soft'
 }
 
-function formatIndexPrice(v) {
-  const n = indexNum(v)
-  if (n === null || n <= 0) return '—'
-  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/**
+ * 카드별 표시 형식 — 기본은 소수 둘째 자리.
+ * 기준금리(FEDRATE)는 값 자체가 % 라 '%' 를 붙이고, 변동은 금리 관례대로 bp(0.01%p)로 환산한다 (0.25 → +25bp).
+ * 변동폭은 '전일' 이 아니라 직전 FOMC 결정 대비이므로 보조 라벨도 '직전' 으로 바꾼다.
+ */
+/** 기준금리 카드 — 국내증시 행(한국)·환율·원자재·금리 행(미국)에 나뉘어 있어 섹션이 아니라 카드 ID로 판별 */
+const POLICY_RATE_CARD_IDS = new Set(['FEDRATE', 'KORRATE'])
+
+const INDEX_CARD_FORMAT = {
+  FEDRATE: { priceDigits: 2, priceSuffix: '%', deltaScale: 100, deltaDigits: 0, deltaUnit: 'bp', prevLabel: '직전' },
+  KORRATE: { priceDigits: 2, priceSuffix: '%', deltaScale: 100, deltaDigits: 0, deltaUnit: 'bp', prevLabel: '직전' },
 }
 
-function formatIndexDelta(v) {
+function indexCardFormat(idx) {
+  return INDEX_CARD_FORMAT[idx?.cardId] || {}
+}
+
+function formatIndexPrice(v, idx) {
   const n = indexNum(v)
-  if (n === null) return '—'
+  if (n === null || n <= 0) return '—'
+  const { priceDigits = 2, priceSuffix = '' } = indexCardFormat(idx)
+  return n.toLocaleString(undefined, { minimumFractionDigits: priceDigits, maximumFractionDigits: priceDigits }) + priceSuffix
+}
+
+function formatIndexDelta(v, idx) {
+  const raw = indexNum(v)
+  if (raw === null) return '—'
+  const { deltaScale = 1, deltaDigits = 2 } = indexCardFormat(idx)
+  const n = raw * deltaScale
   const sign = n > 0 ? '+' : ''
-  return sign + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return sign + n.toLocaleString(undefined, { minimumFractionDigits: deltaDigits, maximumFractionDigits: deltaDigits })
 }
 
 function formatIndexPct(v) {
@@ -721,6 +741,8 @@ function formatIndexPct(v) {
 
 /** PC 카드 전용 보조 정보: 등락 단위(포인트/원) */
 function indexDeltaUnit(idx) {
+  const fmt = indexCardFormat(idx)
+  if (fmt.deltaUnit) return fmt.deltaUnit
   if (idx?.cardId === 'USDKRW') return '원'
   if (idx?.cardId === 'GOLD') return '달러'
   return 'pt'
@@ -732,7 +754,7 @@ function formatIndexPrevClose(idx) {
   const change = indexNum(idx?.prev_day_change)
   if (price === null || change === null) return '—'
   const prevClose = price - change
-  return prevClose.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatIndexPrice(prevClose, idx)
 }
 
 function indexTrendLabel(prevChange) {
@@ -745,6 +767,8 @@ function indexTrendLabel(prevChange) {
 function indexSourceLabel(idx) {
   if (idx?.cardId === 'USDKRW') return '네이버 시장지표'
   if (idx?.section === 'commodity') return '네이버 원자재 (COMEX, 10분 지연)'
+  if (idx?.cardId === 'FEDRATE') return '네이버 기준금리 (FOMC)'
+  if (POLICY_RATE_CARD_IDS.has(idx?.cardId)) return '네이버 기준금리 (한국은행)'
   if (idx?.section === 'domestic') return '네이버 국내지수'
   if (idx?.section === 'global') return '네이버 해외지수'
   return '네이버'
@@ -772,7 +796,7 @@ function formatSignedMoneyWonFull(v) {
 
 async function loadMarketIndices() {
   try {
-    const { data } = await stockApi.getTickerPrices(['KOSPI', 'KOSDAQ', 'DJI', 'NASDAQ', 'SP500', 'USDKRW', 'GOLD'])
+    const { data } = await stockApi.getTickerPrices(['KOSPI', 'KOSDAQ', 'KORRATE', 'DJI', 'NASDAQ', 'SP500', 'USDKRW', 'GOLD', 'FEDRATE'])
 
     const results = []
     // 티커 대소문자 구분 없이 처리하기 위해 키 이름을 대문자로 변환해서 체크
@@ -797,6 +821,15 @@ async function loadMarketIndices() {
         section: 'domestic',
         name: 'KOSDAQ',
         naverUrl: naverSiseIndexPageUrl('KOSDAQ'),
+      })
+    }
+    if (normalizedData.KORRATE) {
+      results.push({
+        ...pickIndexQuote(normalizedData.KORRATE),
+        cardId: 'KORRATE',
+        section: 'domestic',
+        name: '한국 기준금리',
+        naverUrl: 'https://stock.naver.com/marketindex/standardInterest/KOR/price',
       })
     }
     // 미국 지수: 다우존스 → 나스닥 → S&P 500 순
@@ -845,6 +878,15 @@ async function loadMarketIndices() {
         naverUrl: naverMetalsPageUrl('GCcv1'),
       })
     }
+    if (normalizedData.FEDRATE) {
+      results.push({
+        ...pickIndexQuote(normalizedData.FEDRATE),
+        cardId: 'FEDRATE',
+        section: 'rate',
+        name: '미국 기준금리',
+        naverUrl: 'https://stock.naver.com/marketindex/standardInterest/USA/price',
+      })
+    }
     
     marketIndices.value = results
   } catch (e) {
@@ -852,7 +894,7 @@ async function loadMarketIndices() {
   }
 }
 
-/** 상단 시세 카드: 국내증시 → 해외증시 → 환율·원자재 순 (데이터 있는 구역만 표시)
+/** 상단 시세 카드: 국내증시 → 해외증시 → 환율·원자재·금리 순 (데이터 있는 구역만 표시)
  *  환율(1개)과 금(1개)은 각각 한 행을 차지하면 카드가 전체 폭으로 늘어나 비어 보여서 한 행에 나란히 둔다. */
 const marketIndexSections = computed(() => {
   const domestic = []
@@ -861,12 +903,12 @@ const marketIndexSections = computed(() => {
   for (const idx of marketIndices.value) {
     if (idx.section === 'domestic') domestic.push(idx)
     else if (idx.section === 'global') global.push(idx)
-    else if (idx.section === 'fx' || idx.section === 'commodity') fx.push(idx)
+    else if (idx.section === 'fx' || idx.section === 'commodity' || idx.section === 'rate') fx.push(idx)
   }
   return [
     { id: 'domestic', title: '국내증시', icon: 'location_city', items: domestic },
     { id: 'global', title: '해외증시', icon: 'public', items: global },
-    { id: 'fx', title: '환율 · 원자재', icon: 'currency_exchange', items: fx },
+    { id: 'fx', title: '환율 · 원자재 · 금리', icon: 'currency_exchange', items: fx },
   ]
 })
 
