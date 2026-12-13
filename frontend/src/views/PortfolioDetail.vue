@@ -112,7 +112,7 @@
     </div>
 
     <!-- Edit Ticker Modal (Admin) -->
-    <div v-if="showEditModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5); z-index: 1060;">
+    <div v-if="showEditModal" class="modal fade show d-block" tabindex="-1" style="background: var(--ui-backdrop); z-index: 1060;">
       <div class="modal-dialog modal-lg">
         <div class="modal-content border-0 shadow-lg">
           <div class="modal-header bg-primary text-white">
@@ -190,6 +190,7 @@ import { portfolioApi, stockApi, getApiErrorMessage } from '../api'
 import { authStore } from '../stores/auth'
 import PageLoadingPlaceholder from '../components/PageLoadingPlaceholder.vue'
 import { formatKstDateTime } from '../utils/dateTime'
+import { getCategoryPalette, getChartChrome } from '../utils/chartTheme'
 import { Doughnut } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -216,11 +217,9 @@ const newField = reactive({ name: '', value: '' })
 let portfolioAbortController = null
 let portfolioReqId = 0
 
-const CHART_COLORS = [
-  '#6366f1', '#8b5cf6', '#06b6d4', '#10b981',
-  '#f59e0b', '#ec4899', '#3b82f6', '#14b8a6',
-  '#a855f7', '#64748b',
-]
+/** 사이트 공용 저채도 분류 팔레트(--color-category-*) + 기타용 뉴트럴 */
+const CHART_CHROME = getChartChrome()
+const CHART_COLORS = [...getCategoryPalette(), CHART_CHROME.neutral]
 
 // Custom plugin to draw text in the center
 const centerTextPlugin = {
@@ -232,8 +231,8 @@ const centerTextPlugin = {
     const centerX = width / 2
     const centerY = top + (height / 2)
     
-    ctx.font = 'bold 12px "JetBrains Mono", "IBM Plex Mono", monospace'
-    ctx.fillStyle = '#8b9bb4'
+    ctx.font = `600 12px ${CHART_CHROME.font}`
+    ctx.fillStyle = CHART_CHROME.muted
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('ASSET MIX', centerX, centerY)
@@ -259,7 +258,7 @@ const chartData = computed(() => {
       data: sortedLabels.map(label => groups[label]),
       backgroundColor: sortedLabels.map((_, idx) => CHART_COLORS[idx % CHART_COLORS.length]),
       borderWidth: 2,
-      borderColor: 'white'
+      borderColor: getChartChrome().surface
     }]
   }
 })
@@ -275,7 +274,7 @@ const chartOptions = {
         boxWidth: 10,
         usePointStyle: true,
         font: { size: 10 },
-        color: '#8b9bb4'
+        color: CHART_CHROME.muted
       }
     },
     datalabels: {
@@ -285,7 +284,7 @@ const chartOptions = {
       font: { 
         weight: '700', 
         size: 11,
-        family: 'Inter, sans-serif'
+        family: CHART_CHROME.font
       },
       formatter: (value, ctx) => {
         if (value < 4) return null // 조금 더 낮은 문턱값으로 더 많이 표시
@@ -293,8 +292,7 @@ const chartOptions = {
         return `${label}\n${value.toFixed(1)}%`
       },
       textAlign: 'center',
-      textStrokeColor: 'rgba(0,0,0,0.7)', // 그림자보다 가독성이 좋은 테두리 적용
-      textStrokeWidth: 2,
+      textStrokeWidth: 0,
     },
     tooltip: {
       callbacks: {

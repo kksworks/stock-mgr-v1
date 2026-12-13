@@ -45,8 +45,12 @@
 - 새 색상/스타일을 즉흥적으로 정의하지 말고, 반드시 `frontend/src/style.css`의 `:root` CSS 변수를 재사용한다.
 - 베이스는 Bootstrap 5 유틸리티 클래스이며, 그 위에 프로젝트 전용 플랫/매트 테마 변수가 얹혀 있다.
 - 배경/서피스: `--ui-bg`, `--ui-surface`, `--ui-surface-soft`
-- 브랜드 액센트는 **파인 그린**이다: `--ui-primary` (`#1f6f54`), 링크/포커스링도 이 색을 기준으로 파생한다 (`--ui-link`, `--ui-focus-ring`).
-- 카드·섹션은 평면적이어야 한다. 과한 그림자(`--ui-shadow`는 이미 최소값으로 정의돼 있음), 장식적 그라데이션을 추가하지 않는다.
+- 브랜드 액센트는 **에메랄드 그린**이다: `--ui-primary` (`#0e9f6e`), 링크/포커스링도 이 색을 기준으로 파생한다 (`--ui-link`, `--ui-focus-ring`).
+- 카드·섹션은 평면적이어야 한다. `--ui-shadow`는 `none`이며 면 구분은 1px 테두리(`--ui-border`)로만 한다. 떠 있는 요소(모달·드롭다운)만 `--ui-shadow-pop`을 쓴다. 장식적 그라데이션(배경·텍스트·상단 바)을 추가하지 않는다.
+- 흰 글자가 올라가는 브랜드 면(버튼, 히어로)은 `--ui-primary` 대신 `--ui-primary-fill` / `--ui-primary-fill-hover` / `--ui-on-primary`를 쓴다 — 다크모드에서 대비가 자동 보정된다. 대시보드 히어로는 `--ui-hero-bg` / `--ui-hero-text`.
+- 상태 색은 원색 대신 `--ui-success` / `--ui-danger` / `--ui-warning` / `--ui-info` / `--ui-neutral` 토큰을 쓴다. 뱃지(`.badge.bg-*`)는 전역에서 옅은 틴트 + 같은 계열 글자색으로 렌더링되며, `bg-danger`=상승/매수(`--ui-up`), `bg-primary`=하락/매도(`--ui-down`)로 매핑된다. 상승/하락 배경 틴트는 `--ui-up-soft` / `--ui-down-soft`.
+- 모서리 반경은 `--ui-radius`(6px) / `--ui-radius-sm`(4px)만 쓴다. 화면별로 2px·14px·20px 같은 별도 값을 두지 않는다.
+- 모달 배경 딤은 `--ui-backdrop`. 모달 헤더를 `bg-primary`/`bg-dark`/`bg-warning`으로 채우지 않는다(전역에서 평면 헤더로 덮어씀).
 - **다크모드는 선택이 아니라 필수다.** 이 프로젝트는 `:root[data-theme="dark"]` 오버라이드로 다크모드를 지원한다(`style.css` 86번째 줄 이하 다수). 새 컴포넌트나 색상을 추가하면 반드시 동일한 셀렉터 패턴으로 다크 대응 값을 함께 정의한다. 색상을 하드코딩(`#fff`, `rgb(...)` 등)하지 말고 CSS 변수를 통해서만 참조한다.
 
 ### 5. 금융 표현 규칙
@@ -58,8 +62,9 @@
 - 숫자는 본문과 동일한 한글 폰트(`var(--ui-num-font)`, Noto Sans KR)를 쓰고 `font-variant-numeric: tabular-nums;`로 자릿수 정렬만 맞춘다. 코드용 모노스페이스 폰트(JetBrains Mono 등)는 한글 글리프가 없어 "억"/"만원" 같은 단위가 섞이면 다른 폰트로 깨져 보이므로 숫자·금액 표시에 쓰지 않는다. Chart.js/canvas 라벨처럼 `var()`를 못 쓰는 곳은 `"Noto Sans KR", sans-serif`를 직접 명시한다.
 
 ### 6. 분류(카테고리) 색상 팔레트
-- 일반 UI(뱃지, 카드 테두리 등)에서 자산군/섹터를 구분할 때는 `frontend/src/style.css`의 `--color-category-1` ~ `--color-category-8` 톤온톤 팔레트를 순서대로 사용한다 (예: `#2f6f5e` Pine, `#a8763a` Brass, `#4a5d8a` Slate Indigo …). `BalanceList.vue`/`BalanceDetail.vue`가 이 팔레트를 쓴다.
-- **예외 — 대시보드 차트**: `MainDashboard.vue`는 여러 분류를 동시에 비교하는 도넛/막대/라인 차트가 많아, 위 톤온톤 팔레트 대신 더 채도 높은 자체 팔레트(`--dash-cat-1` ~ `-8`, scoped style)를 의도적으로 사용한다 — 톤온톤 색은 차분하지만 여러 계열을 한 차트에서 구분하기 어렵기 때문이다. 이 팔레트는 카드 좌측 라인, 라인차트, 막대차트에서 항상 같은 순서로 매핑되어 그 안에서는 일관성을 유지한다. 새 화면을 만들 때 두 팔레트를 섞어 쓰지 말고, 어느 화면의 패턴을 따르는지 먼저 확인한다.
+- 일반 UI(뱃지, 카드 테두리 등)에서 자산군/섹터를 구분할 때는 `frontend/src/style.css`의 `--color-category-1` ~ `--color-category-8` 산뜻한 분류 팔레트를 순서대로 사용한다 (예: `#14a37a` Emerald, `#e0912b` Amber, `#4f6fe0` Indigo …). 전체 톤은 칙칙하지 않게 — 맑은 쿨 그레이 배경 + 또렷한 액센트를 유지한다. `BalanceList.vue`/`BalanceDetail.vue`가 이 팔레트를 쓴다.
+- **예외 — 대시보드 차트**: `MainDashboard.vue`는 여러 분류를 동시에 비교하는 도넛/막대/라인 차트가 많아, 위 톤온톤 팔레트 대신 더 채도 높은 자체 팔레트(`--dash-cat-1` ~ `-8`, `style.css` :root 전역 정의)를 의도적으로 사용한다 — 톤온톤 색은 차분하지만 여러 계열을 한 차트에서 구분하기 어렵기 때문이다. 이 팔레트는 카드 좌측 라인, 라인차트, 막대차트에서 항상 같은 순서로 매핑되어 그 안에서는 일관성을 유지한다. 새 화면을 만들 때 두 팔레트를 섞어 쓰지 말고, 어느 화면의 패턴을 따르는지 먼저 확인한다.
+- 차트(canvas)에서는 hex를 직접 적지 말고 `frontend/src/utils/chartTheme.js`의 `getCategoryPalette()` / `getDashPalette()` / `getChartChrome()`으로 CSS 토큰을 읽어 쓴다(축·범례·그리드·도넛 테두리 색 포함).
 - 임의의 새 색상을 즉석에서 추가하지 말고, 팔레트가 부족하면 해당 화면이 따르는 팔레트의 톤(전자는 저채도 톤온톤, 후자는 고채도 구분색)에 맞춰 확장한다.
 
 ---

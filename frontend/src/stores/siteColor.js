@@ -6,7 +6,7 @@ import { reactive } from 'vue'
  */
 
 export const SITE_COLOR_PRESETS = [
-  { id: 'pine', name: '파인 그린', hex: '#1f6f54' },
+  { id: 'emerald', name: '에메랄드', hex: '#0e9f6e' },
   { id: 'blue', name: '블루', hex: '#2563eb' },
   { id: 'violet', name: '바이올렛', hex: '#7c3aed' },
   { id: 'amber', name: '앰버', hex: '#b45309' },

@@ -465,23 +465,17 @@ async function copyRawJson() {
   background-color: var(--ui-surface-soft);
 }
 .border-bottom-subtle {
-  border-bottom: 1px solid rgba(0,0,0,0.03);
-}
-[data-theme="dark"] .border-bottom-subtle {
-  border-bottom: 1px solid rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .tiny {
   font-size: 0.7rem;
 }
 .shadow-xs {
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  box-shadow: none;
 }
 .border-subtle {
-  border: 1px solid rgba(0,0,0,0.05);
-}
-[data-theme="dark"] .border-subtle {
-  border-color: rgba(255,255,255,0.05);
+  border: 1px solid var(--ui-border);
 }
 
 @media (max-width: 576px) {
@@ -505,7 +499,7 @@ async function copyRawJson() {
   position: fixed;
   inset: 0;
   z-index: 1055;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--ui-backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -530,19 +524,14 @@ async function copyRawJson() {
   font-size: 0.72rem;
   line-height: 1.45;
   padding: 0.75rem;
-  border-radius: 8px;
-  background: var(--ui-surface-soft, #f1f5f9);
-  color: var(--ui-text, #0f172a);
-  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-soft);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 60vh;
   overflow: auto;
 }
 
-[data-theme='dark'] .raw-json-pre {
-  background: #0f172a;
-  color: #e2e8f0;
-  border-color: #334155;
-}
 </style>

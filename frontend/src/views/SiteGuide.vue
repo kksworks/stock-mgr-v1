@@ -397,7 +397,7 @@ onMounted(() => {
 }
 
 .board-item:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  background: var(--ui-table-row-hover);
 }
 
 .board-item.transition-all {

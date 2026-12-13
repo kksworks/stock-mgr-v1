@@ -735,13 +735,7 @@ onBeforeUnmount(() => {
 .letter-spacing-1 { letter-spacing: 0.05rem; }
 .cursor-pointer { cursor: pointer; }
 
-/* ── 플랫 · 매트 테마: 대시보드와 동일하게 이 화면의 카드/배지/버튼도 각지고 그림자 없이 ── */
-.balance-list-root :deep(.rounded-4),
-.balance-list-root :deep(.rounded-3),
-.balance-list-root :deep(.rounded-circle),
-.balance-list-root :deep(.rounded-pill) {
-  border-radius: 2px !important;
-}
+/* ── 플랫 · 매트 테마: 모서리 반경은 사이트 공용(--ui-radius)을 따르고 그림자만 제거 ── */
 .balance-list-root :deep(.shadow-sm) {
   box-shadow: none !important;
 }
@@ -752,7 +746,7 @@ onBeforeUnmount(() => {
 
 .balance-list-status-bar {
   padding: 0.48rem 0.6rem;
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   border: 1px solid var(--ui-border);
   background: var(--ui-surface-soft);
 }
@@ -785,7 +779,7 @@ onBeforeUnmount(() => {
   transition: box-shadow 0.18s ease;
 }
 
-/* 배경 전체를 테마색으로 칠하면 얼룩처럼 보여 대시보드와 동일하게 상단 얇은 그라데이션 바로만 테마 표시 */
+/* 배경 전체를 테마색으로 칠하면 얼룩처럼 보여 대시보드와 동일하게 상단 얇은 단색 바로만 테마 표시 */
 .balance-group-card::before {
   content: '';
   position: absolute;
@@ -793,7 +787,7 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--category-color) 0%, color-mix(in srgb, var(--category-color) 40%, transparent) 55%, transparent 100%);
+  background: var(--category-color);
 }
 
 .balance-group-card__header {
@@ -816,7 +810,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   margin-top: 0.2rem;
   padding: 0.05rem 0.5rem;
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   background: color-mix(in srgb, var(--category-color) 14%, transparent);
 }
 
@@ -906,7 +900,7 @@ onBeforeUnmount(() => {
   gap: 0.3rem;
   padding: 0.4rem 1rem;
   border: 1px solid var(--ui-border-strong);
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface-soft);
   color: var(--ui-text-subtle);
   font-size: 0.9rem;
@@ -966,7 +960,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   padding: 0.65rem 0.9rem;
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   cursor: pointer;

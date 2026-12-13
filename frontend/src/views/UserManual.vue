@@ -62,7 +62,7 @@
             <!-- 대시보드 -->
             <div class="menu-guide mb-5 p-3 p-md-4 bg-light-soft rounded-4 border">
               <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icon-circle bg-primary text-white shadow-sm">
+                <div class="icon-circle">
                   <MaterialIcon name="dashboard" size="1.25rem" />
                 </div>
                 <h3 class="h5 mb-0 fw-bold">대시보드 (Dashboard)</h3>
@@ -71,7 +71,7 @@
               
               <div class="mockup-container my-4 rounded-4 overflow-hidden border shadow-sm">
                 <img src="/img/manual/dashboard.png" alt="대시보드 화면" class="img-fluid">
-                <div class="p-2 bg-dark text-white text-center small opacity-75">통합 자산 현황 대시보드</div>
+                <div class="p-2 mockup-caption text-center small">통합 자산 현황 대시보드</div>
               </div>
 
               <ul class="manual-list mt-3">
@@ -84,7 +84,7 @@
             <!-- 계좌 잔고 -->
             <div class="menu-guide mb-5 p-3 p-md-4 bg-light-soft rounded-4 border">
               <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icon-circle bg-success text-white shadow-sm">
+                <div class="icon-circle">
                   <MaterialIcon name="account_balance_wallet" size="1.25rem" />
                 </div>
                 <h3 class="h5 mb-0 fw-bold">계좌 잔고 (Balances)</h3>
@@ -93,7 +93,7 @@
 
               <div class="mockup-container my-4 rounded-4 overflow-hidden border shadow-sm">
                 <img src="/img/manual/balances.png" alt="계좌 잔고 상세 화면" class="img-fluid">
-                <div class="p-2 bg-dark text-white text-center small opacity-75">개별 계좌 및 종목 상세 현황</div>
+                <div class="p-2 mockup-caption text-center small">개별 계좌 및 종목 상세 현황</div>
               </div>
 
               <ul class="manual-list mt-3">
@@ -106,7 +106,7 @@
             <!-- 포트폴리오 관리 -->
             <div class="menu-guide mb-5 p-3 p-md-4 bg-light-soft rounded-4 border">
               <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icon-circle bg-info text-white shadow-sm">
+                <div class="icon-circle">
                   <MaterialIcon name="pie_chart" size="1.25rem" />
                 </div>
                 <h3 class="h5 mb-0 fw-bold">포트폴리오 관리 (Portfolios)</h3>
@@ -123,7 +123,7 @@
             <!-- 설정 -->
             <div class="menu-guide p-3 p-md-4 bg-light-soft rounded-4 border">
               <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="icon-circle bg-dark text-white shadow-sm">
+                <div class="icon-circle">
                   <MaterialIcon name="settings" size="1.25rem" />
                 </div>
                 <h3 class="h5 mb-0 fw-bold">계좌 관리 및 설정 (Settings)</h3>
@@ -132,7 +132,7 @@
 
               <div class="mockup-container my-4 rounded-4 overflow-hidden border shadow-sm">
                 <img src="/img/manual/settings.png" alt="계좌 관리 화면" class="img-fluid">
-                <div class="p-2 bg-dark text-white text-center small opacity-75">등록 계좌 편집 및 관리</div>
+                <div class="p-2 mockup-caption text-center small">등록 계좌 편집 및 관리</div>
               </div>
 
               <ul class="manual-list mt-3">
@@ -191,7 +191,15 @@ import MaterialIcon from '../components/MaterialIcon.vue'
   font-weight: 700;
 }
 
+.mockup-caption {
+  background: var(--ui-surface-soft);
+  color: var(--ui-text-muted);
+  border-bottom: 1px solid var(--ui-border);
+}
+
 .icon-circle {
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
   width: 42px;
   height: 42px;
   border-radius: 50%;

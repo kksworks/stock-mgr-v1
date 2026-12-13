@@ -704,9 +704,7 @@ onBeforeUnmount(() => {
 }
 
 .modal-content {
-  border: none;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border-radius: 20px;
+  border-radius: var(--ui-radius);
 }
 
 .modal-header .btn-close {

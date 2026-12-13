@@ -1,17 +1,17 @@
 <template>
   <div class="login-wrapper d-flex align-items-center justify-content-center p-3">
-    <div class="auth-card shadow-sm border rounded-4 bg-white">
+    <div class="auth-card">
       <div class="text-center mb-4 mt-2">
         <div class="brand-logo mb-3 mx-auto d-flex align-items-center justify-content-center">
           <MaterialIcon name="analytics" size="2.5rem" class="text-primary" />
         </div>
-        <h3 class="fw-bold text-dark mb-1 letter-spacing-tight">자산 관리 서비스</h3>
+        <h3 class="fw-bold mb-1 letter-spacing-tight">자산 관리 서비스</h3>
         <p class="text-muted small">로그인하여 포트폴리오를 관리하세요.</p>
       </div>
 
       <form @submit.prevent="handleLogin" class="auth-form">
         <div class="mb-3">
-          <label class="form-label small fw-bold text-secondary">아이디</label>
+          <label class="form-label small">아이디</label>
           <input 
             v-model="form.username" 
             type="text" 
@@ -22,7 +22,7 @@
         </div>
 
         <div class="mb-4">
-          <label class="form-label small fw-bold text-secondary">비밀번호</label>
+          <label class="form-label small">비밀번호</label>
           <input 
             v-model="form.password" 
             type="password" 
@@ -91,17 +91,23 @@ async function handleLogin() {
 </script>
 
 <style scoped>
+/* Login.vue · Register.vue 공통 — 사이트 전역 토큰만 사용 (라이트/다크 자동 대응) */
 .login-wrapper {
-  min-height: 100vh;
+  min-height: calc(100vh - 140px);
   width: 100%;
-  background-color: #f1f5f9; /* Slate 100 */
 }
 
 .auth-card {
   width: 100%;
   max-width: 400px;
   padding: 2.5rem 2rem;
-  border-color: #e2e8f0 !important; /* Slate 200 */
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border) !important;
+  border-radius: var(--ui-radius);
+}
+
+.auth-card h3 {
+  color: var(--ui-text);
 }
 
 .letter-spacing-tight {
@@ -109,56 +115,19 @@ async function handleLogin() {
 }
 
 .brand-logo {
-  width: 64px;
-  height: 64px;
-  background: #f8fafc;
-  border-radius: 1rem;
-  border: 1px solid #e2e8f0;
+  width: 56px;
+  height: 56px;
+  background: var(--ui-primary-soft);
+  border-radius: var(--ui-radius);
+}
+
+.brand-logo :deep(.ms-fin-icon),
+.auth-card .text-primary {
+  color: var(--ui-primary) !important;
 }
 
 .flat-input {
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.5rem;
   padding: 0.6rem 0.75rem;
   font-size: 0.95rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.flat-input:focus {
-  border-color: var(--ui-primary, #3b82f6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-  outline: none;
-}
-
-.btn-primary {
-  background-color: #2563eb;
-  border: none;
-  font-size: 1rem;
-}
-
-.btn-primary:hover {
-  background-color: #1d4ed8;
-}
-
-.text-primary {
-  color: #2563eb !important;
-}
-
-/* Dark mode overrides if needed */
-:global([data-theme="dark"]) .login-wrapper {
-  background-color: #0f172a;
-}
-:global([data-theme="dark"]) .auth-card {
-  background-color: #1e293b;
-  border-color: #334155 !important;
-}
-:global([data-theme="dark"]) .text-dark {
-  color: #f1f5f9 !important;
-}
-:global([data-theme="dark"]) .flat-input {
-  background-color: #0f172a;
-  border-color: #334155;
-  color: #f1f5f9;
 }
 </style>

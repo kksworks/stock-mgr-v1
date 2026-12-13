@@ -463,6 +463,7 @@ import { accountApi, userApi, stockApi, getApiErrorMessage } from '../api'
 import { pollUntilBalanceOverviewFresh } from '../composables/useBalanceRefreshPolling'
 import PageLoadingPlaceholder from '../components/PageLoadingPlaceholder.vue'
 import MaterialIcon from '../components/MaterialIcon.vue'
+import { getDashPalette, getChartChrome } from '../utils/chartTheme'
 import {
   formatPrevDayMoney,
   formatPrevDayPercent,
@@ -572,13 +573,10 @@ const marketIndices = ref([])
 const expandedDashboardGroups = ref(new Set())
 
 /** 분류 카드 좌측 컬러(--dash-cat-1..8, 이 파일 scoped style)와 동일 순서 — 카드 색과 라인차트 색이 항상 일치하도록 */
-const CHART_LINE_HEX = ['#10926d', '#cb7716', '#524cda', '#d22750', '#138ead', '#8d3bdf', '#659d1c', '#da5b1b']
-/** 자산분류 막대그래프: 원색 그대로는 과해서 살짝 톤다운 + 확장 2색(기타/미분류용은 또렷한 회색) */
-const CHART_COLORS = [
-  '#0ba875', '#e78b09', '#5956eb', '#eb2e53',
-  '#07a4c3', '#9e44f1', '#75b812', '#f26611',
-  '#0895d8', '#64748b',
-]
+const CHART_LINE_HEX = getDashPalette()
+/** 자산분류 막대그래프: 분류 카드와 같은 대시보드 팔레트 + 기타/미분류용 뉴트럴 */
+const CHART_CHROME = getChartChrome()
+const CHART_COLORS = [...CHART_LINE_HEX, CHART_CHROME.neutral]
 
 function hexToRgba(hex, alpha) {
   const h = String(hex || '').replace('#', '')
@@ -1411,13 +1409,15 @@ const dashboardGroupLineOptions = {
         maxRotation: 0,
         autoSkip: true,
         maxTicksLimit: 5,
-        font: { size: 10 },
+        font: { size: 10, family: CHART_CHROME.font },
+        color: CHART_CHROME.muted,
       },
     },
     y: {
-      grid: { color: 'rgba(148,163,184,0.22)' },
+      grid: { color: CHART_CHROME.grid },
       ticks: {
-        font: { size: 9 },
+        font: { size: 9, family: CHART_CHROME.font },
+        color: CHART_CHROME.muted,
         maxTicksLimit: 6,
         callback: (v) => formatDashboardLineYAxisWon(Number(v)),
       },
@@ -1438,7 +1438,7 @@ const dashboardGroupBarOptions = {
       display: false,
     },
     datalabels: {
-      color: '#64748b',
+      color: CHART_CHROME.muted,
       anchor: 'end',
       align: 'end',
       offset: 4,
@@ -1477,8 +1477,8 @@ const dashboardGroupBarOptions = {
     y: {
       grid: { display: false },
       ticks: {
-        font: { size: 11, weight: '600' },
-        color: '#64748b',
+        font: { size: 11, weight: '600', family: CHART_CHROME.font },
+        color: CHART_CHROME.text,
       },
     },
   },
@@ -1777,61 +1777,6 @@ function isSharedAccount(acc) {
   return authStore.isAuthenticated && String(acc?.account?.user_id) !== String(authStore.user?.id)
 }
 
-const colorPalette = ['#1e40af', '#3b82f6', '#16a34a', '#eab308', '#f97316', '#ef4444', '#a855f7', '#ec4899', '#94a3b8'];
-
-function getPortfolioData(holdings) {
-  if (!holdings || holdings.length === 0) return { gradient: 'conic-gradient(#e2e8f0 0% 100%)', items: [] };
-  
-  const sorted = [...holdings].sort((a, b) => (b.value || 0) - (a.value || 0));
-  
-  let topItems = sorted.slice(0, 3);
-  let othersValue = sorted.slice(3).reduce((sum, item) => sum + (item.value || 0), 0);
-  
-  const totalValue = topItems.reduce((sum, item) => sum + (item.value || 0), 0) + othersValue;
-  if (totalValue <= 0) return { gradient: 'conic-gradient(#e2e8f0 0% 100%)', items: [] };
-
-  const items = [];
-  let currentPercentage = 0;
-  let gradientStops = [];
-  
-  topItems.forEach((item, index) => {
-    const percentage = ((item.value || 0) / totalValue) * 100;
-    const color = colorPalette[index % colorPalette.length];
-    
-    // Add gap using white space in gradient
-    if (currentPercentage > 0) {
-      gradientStops.push(`white ${currentPercentage}% ${currentPercentage + 1}%`);
-      currentPercentage += 1; // 1% gap
-    }
-    
-    gradientStops.push(`${color} ${currentPercentage}% ${currentPercentage + percentage}%`);
-    items.push({ name: item.name || item.ticker, color, percentage });
-    currentPercentage += percentage;
-  });
-  
-  if (othersValue > 0) {
-    const percentage = (othersValue / totalValue) * 100;
-    const color = colorPalette[3];
-    if (currentPercentage > 0) {
-      gradientStops.push(`white ${currentPercentage}% ${currentPercentage + 1}%`);
-      currentPercentage += 1;
-    }
-    gradientStops.push(`${color} ${currentPercentage}% ${currentPercentage + percentage}%`);
-    items.push({ name: '기타 종목', color, percentage });
-  }
-
-  // Ensure last color reaches 100% just in case
-  const lastStop = gradientStops[gradientStops.length - 1];
-  if (lastStop && !lastStop.includes(' 100%')) {
-     const cleanColor = lastStop.split(' ')[0];
-     gradientStops.push(`${cleanColor} ${currentPercentage}% 100%`);
-  }
-
-  return {
-    gradient: `conic-gradient(${gradientStops.join(', ')})`,
-    items
-  };
-}
 </script>
 
 <style scoped>
@@ -1867,25 +1812,9 @@ function getPortfolioData(holdings) {
 .dashboard-page {
   width: 100%;
   /* 분류 팔레트(--dash-cat-1..8)는 style.css :root에서 전역으로 정의 — 잔고 목록(BalanceList) 그룹 카드와 공유 */
-  --dash-hero-grad: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
-  /* 회색 캡션/보조 텍스트 가독성 강화: 이 페이지의 .text-muted·보조 라벨을 더 진한 톤으로 */
-  --ui-text-muted: var(--ui-text-subtle);
-  /* 라이트 모드 본문 검정이 순검정(#0f172a)이라 너무 진하게 느껴져 한 톤 부드러운 슬레이트로 낮춤 */
-  --ui-text: #1e293b;
 }
 
-:global([data-theme="dark"]) .dashboard-page {
-  /* 다크 모드 텍스트는 이미 밝은 톤이라(검정 아님) 손대지 않고 원래 값 유지 */
-  --ui-text: #e5edf7;
-}
-
-/* ── 플랫 · 매트 테마: 이 페이지의 카드/배지/버튼은 각지고 그림자 없이 ── */
-.dashboard-page :deep(.rounded-4),
-.dashboard-page :deep(.rounded-3),
-.dashboard-page :deep(.rounded-circle),
-.dashboard-page :deep(.rounded-pill) {
-  border-radius: 2px !important;
-}
+/* ── 플랫 · 매트 테마: 모서리 반경은 사이트 공용(--ui-radius)을 따르고 그림자만 제거 ── */
 .dashboard-page :deep(.shadow-sm) {
   box-shadow: none !important;
 }
@@ -2034,7 +1963,7 @@ function getPortfolioData(holdings) {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--category-color) 0%, color-mix(in srgb, var(--category-color) 40%, transparent) 55%, transparent 100%);
+  background: var(--category-color);
 }
 
 .dashboard-group-big-card__header {
@@ -2057,7 +1986,7 @@ function getPortfolioData(holdings) {
   font-weight: 700;
   margin-top: 0.2rem;
   padding: 0.05rem 0.5rem;
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   background: color-mix(in srgb, var(--category-color) 14%, transparent);
 }
 
@@ -2148,7 +2077,7 @@ function getPortfolioData(holdings) {
   gap: 0.3rem;
   padding: 0.4rem 1rem;
   border: 1px solid var(--ui-border-strong);
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface-soft);
   color: var(--ui-text-subtle);
   font-size: 0.9rem;
@@ -2206,7 +2135,7 @@ function getPortfolioData(holdings) {
   display: flex;
   flex-direction: column;
   padding: 0.65rem 0.9rem;
-  border-radius: 2px;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   cursor: pointer;
@@ -2559,15 +2488,15 @@ function getPortfolioData(holdings) {
   padding: 0.5rem 0.5rem 0.25rem;
 }
 
-/* ── 포트폴리오 ROI 히어로: 전체 폭 한 행 — 이 페이지에서 가장 먼저 봐야 할 숫자, 화사한 그라디언트로 강조 ── */
+/* ── 포트폴리오 ROI 히어로: 전체 폭 한 행 — 이 페이지에서 가장 먼저 봐야 할 숫자. 그라데이션 없이 단색 브랜드 면 ── */
 .dash-portfolio-hero {
-  background: var(--dash-hero-grad) !important;
-  border: none !important;
+  background: var(--ui-hero-bg) !important;
+  border: 1px solid var(--ui-hero-bg) !important;
 }
 
 .dash-portfolio-hero-label,
 .dash-portfolio-hero-number {
-  color: #fff;
+  color: var(--ui-hero-text);
 }
 
 .dash-portfolio-hero-label {
@@ -2609,8 +2538,8 @@ function getPortfolioData(holdings) {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
-  opacity: 0.85;
+  color: var(--ui-hero-text);
+  opacity: 0.8;
 }
 
 /* 숫자 자체가 핵심 정보라 라벨보다 훨씬 크게 — 카드에 남던 여백을 타이포 크기로 채운다 */
@@ -2619,7 +2548,7 @@ function getPortfolioData(holdings) {
   font-weight: 800;
   line-height: 1.15;
   font-family: var(--ui-num-font);
-  color: #fff;
+  color: var(--ui-hero-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2632,10 +2561,10 @@ function getPortfolioData(holdings) {
   gap: 0.3rem;
   margin-top: 0.75rem;
   padding-top: 0.6rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid color-mix(in srgb, var(--ui-hero-text) 22%, transparent);
   font-size: 0.78rem;
   font-weight: 500;
-  color: #fff;
+  color: var(--ui-hero-text);
   opacity: 0.75;
 }
 
@@ -2679,7 +2608,7 @@ function getPortfolioData(holdings) {
 .dashboard-acc-metric-label-text {
   font-size: 0.8rem;
   font-weight: 500;
-  color: #475569;
+  color: var(--ui-text-muted);
   letter-spacing: -0.01em;
   line-height: 1.2;
   white-space: nowrap;
@@ -2725,16 +2654,7 @@ function getPortfolioData(holdings) {
 .dash-kpi-card {
   background: var(--ui-surface);
   border-color: var(--ui-border) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-.dash-kpi-card::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--ui-primary), transparent);
-  opacity: 0.35;
-  pointer-events: none;
+  box-shadow: none;
 }
 .dash-kpi-label {
   letter-spacing: 0.02em;
@@ -2765,15 +2685,15 @@ function getPortfolioData(holdings) {
 
 .dash-acc-card {
   background: var(--ui-surface);
-  transition: box-shadow 0.15s ease, transform 0.12s ease;
+  transition: border-color 0.15s ease;
 }
 .dash-acc-card:hover {
-  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.08) !important;
+  border-color: var(--ui-border-strong) !important;
 }
 .dash-acc-card--selected {
   outline: 2px solid var(--ui-primary);
   outline-offset: 2px;
-  box-shadow: 0 0.35rem 1rem color-mix(in srgb, var(--ui-primary) 22%, transparent) !important;
+  box-shadow: none !important;
 }
 .dash-shared-badge {
   font-size: 0.65rem;
@@ -2820,7 +2740,7 @@ function getPortfolioData(holdings) {
   border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
-.drop-shadow-sm { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.05)); }
+.drop-shadow-sm { filter: none; }
 
 
 .dashboard-refresh-toast {
@@ -2833,36 +2753,17 @@ function getPortfolioData(holdings) {
 .text-loss { color: var(--ui-down) !important; font-weight: 600; }
 
 /* Elegant Pastel Tints for Numbers */
-.bg-pastel-profit { background-color: #fef2f2; color: #dc2626; border: 1px solid #fee2e2; }
-.bg-pastel-loss { background-color: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
-:global([data-theme="dark"]) .bg-pastel-profit { background-color: rgba(251, 113, 133, 0.1); color: #fb7185; border-color: rgba(251, 113, 133, 0.2); }
-:global([data-theme="dark"]) .bg-pastel-loss { background-color: rgba(96, 165, 250, 0.1); color: #60a5fa; border-color: rgba(96, 165, 250, 0.2); }
-
-.bg-pastel-profit-soft { background-color: #fffafb; color: #b91c1c; border: 1px solid #fff1f2; }
-.bg-pastel-loss-soft { background-color: #f8fbff; color: #1e40af; border: 1px solid #eff6ff; }
-.border-subtle-red { border: 1px solid #fee2e2; }
-.border-subtle-blue { border: 1px solid #dbeafe; }
-:global([data-theme="dark"]) .border-subtle-red { border-color: rgba(251, 113, 133, 0.2); }
-:global([data-theme="dark"]) .border-subtle-blue { border-color: rgba(96, 165, 250, 0.2); }
-
-:global([data-theme="dark"]) .bg-pastel-profit-soft { background-color: rgba(251, 113, 133, 0.05); color: #fb7185; border-color: transparent; }
-:global([data-theme="dark"]) .bg-pastel-loss-soft { background-color: rgba(96, 165, 250, 0.05); color: #60a5fa; border-color: transparent; }
-
-.bg-pastel-gray { background-color: #f8fafc; color: #475569; }
-.border-subtle-gray { border: 1px solid #f1f5f9; }
-:global([data-theme="dark"]) .bg-pastel-gray { background-color: rgba(255, 255, 255, 0.05); color: #94a3b8; }
-:global([data-theme="dark"]) .border-subtle-gray { border-color: rgba(255, 255, 255, 0.08); }
-
-.bg-pastel-primary { background-color: #f0f7ff; color: #3b82f6; border: 1px solid #e0efff; }
-:global([data-theme="dark"]) .bg-pastel-primary { background-color: rgba(59, 130, 246, 0.1); color: #60a5fa; border-color: rgba(59, 130, 246, 0.2); }
-
-.dashboard-roi-mini {
-  font-size: 0.72rem;
-  letter-spacing: -0.01em;
-}
-
-.shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
-.shadow-sm-inset { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05); }
+.bg-pastel-profit { background-color: var(--ui-up-soft); color: var(--ui-up); border: 1px solid color-mix(in srgb, var(--ui-up) 18%, var(--ui-surface)); }
+.bg-pastel-loss { background-color: var(--ui-down-soft); color: var(--ui-down); border: 1px solid color-mix(in srgb, var(--ui-down) 18%, var(--ui-surface)); }
+.bg-pastel-profit-soft { background-color: color-mix(in srgb, var(--ui-up) 4%, var(--ui-surface)); color: var(--ui-up); border: 1px solid transparent; }
+.bg-pastel-loss-soft { background-color: color-mix(in srgb, var(--ui-down) 4%, var(--ui-surface)); color: var(--ui-down); border: 1px solid transparent; }
+.border-subtle-red { border: 1px solid color-mix(in srgb, var(--ui-up) 18%, var(--ui-surface)); }
+.border-subtle-blue { border: 1px solid color-mix(in srgb, var(--ui-down) 18%, var(--ui-surface)); }
+.bg-pastel-gray { background-color: var(--ui-surface-soft); color: var(--ui-text-subtle); }
+.border-subtle-gray { border: 1px solid var(--ui-border); }
+.bg-pastel-primary { background-color: var(--ui-primary-soft); color: var(--ui-primary); border: 1px solid color-mix(in srgb, var(--ui-primary) 20%, var(--ui-surface)); }
+.shadow-xs,
+.shadow-sm-inset { box-shadow: none; }
 
 
 
@@ -2909,10 +2810,7 @@ function getPortfolioData(holdings) {
   background-color: var(--ui-surface-soft);
 }
 .category-summary-row-premium td {
-  background-color: #f6f8ff !important; /* Distinct light indigo background */
-}
-:global([data-theme="dark"]) .category-summary-row-premium td {
-  background-color: #1a253b !important;
+  background-color: var(--ui-surface-soft) !important;
 }
 
 /* Interactions */

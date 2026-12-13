@@ -65,7 +65,7 @@
             <div class="col-12 col-md-6">
               <div class="card border bg-transparent h-100">
                 <div class="card-body p-2 d-flex align-items-center gap-3">
-                  <MaterialIcon name="history" size="1.5rem" color="#6c757d" />
+                  <MaterialIcon name="history" size="1.5rem" class="text-muted" />
                   <div>
                     <div class="text-muted smallest">마지막 실행</div>
                     <div class="fw-bold small">{{ lastRunLabel }}</div>
@@ -76,7 +76,7 @@
             <div class="col-12 col-md-6">
               <div class="card border bg-transparent h-100">
                 <div class="card-body p-2 d-flex align-items-center gap-3">
-                  <MaterialIcon name="update" size="1.5rem" color="#6c757d" />
+                  <MaterialIcon name="update" size="1.5rem" class="text-muted" />
                   <div>
                     <div class="text-muted smallest">다음 실행 예정</div>
                     <div class="fw-bold small">{{ nextRunLabel }}</div>
@@ -111,7 +111,7 @@
     </div>
 
     <!-- 현재가 갱신 정책 (자동 stale / 강제 버튼 쿨다운) -->
-    <div class="card mb-4 shadow-sm border-0 border-top border-4 border-secondary">
+    <div class="card mb-4">
       <div class="card-header border-bottom-0 bg-transparent py-3">
         <h5 class="card-title mb-0 d-flex align-items-center gap-2">
           <MaterialIcon name="speed" color="var(--text-secondary)" />
@@ -162,7 +162,7 @@
     </div>
 
     <!-- 포트폴리오 티커 가격 갱신 (Interval) -->
-    <div class="card mb-4 shadow-sm border-0 border-top border-4 border-info">
+    <div class="card mb-4">
       <div class="card-header border-bottom-0 bg-transparent py-3">
         <h5 class="card-title mb-0 d-flex align-items-center gap-2">
           <MaterialIcon name="trending_up" color="var(--info)" />
@@ -204,7 +204,7 @@
           <div class="col-12 col-md-6">
             <div class="card border bg-transparent h-100">
               <div class="card-body p-2 d-flex align-items-center gap-3">
-                <MaterialIcon name="history" size="1.5rem" color="#6c757d" />
+                <MaterialIcon name="history" size="1.5rem" class="text-muted" />
                 <div>
                   <div class="text-muted smallest">마지막 실행</div>
                   <div class="fw-bold small">{{ portfolioLastRunLabel }}</div>
@@ -215,7 +215,7 @@
           <div class="col-12 col-md-6">
             <div class="card border bg-transparent h-100">
               <div class="card-body p-2 d-flex align-items-center gap-3">
-                <MaterialIcon name="update" size="1.5rem" color="#6c757d" />
+                <MaterialIcon name="update" size="1.5rem" class="text-muted" />
                 <div>
                   <div class="text-muted smallest">다음 실행 예정</div>
                   <div class="fw-bold small">{{ portfolioNextRunLabel }}</div>

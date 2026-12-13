@@ -252,23 +252,18 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .text-gradient {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.bg-primary-soft {
-  background-color: rgba(37, 99, 235, 0.1);
+  color: var(--ui-text);
 }
 .avatar {
   width: 32px;
   height: 32px;
-  background: #f3f4f6;
+  background: var(--ui-primary-soft);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: bold;
   font-size: 0.875rem;
-  color: #4b5563;
+  color: var(--ui-primary);
 }
 </style>

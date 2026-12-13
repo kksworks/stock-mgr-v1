@@ -124,7 +124,7 @@
           </button>
 
           <label class="site-color-custom" title="직접 선택">
-            <input type="color" :value="siteColorState.hex || '#1f6f54'" @input="chooseSiteColor($event.target.value)" />
+            <input type="color" :value="siteColorState.hex || '#0e9f6e'" @input="chooseSiteColor($event.target.value)" />
             <MaterialIcon name="colorize" size="1rem" />
           </label>
         </div>
@@ -617,12 +617,12 @@ watch(
 }
 
 .account-modal {
-  background: rgba(20, 24, 31, 0.5);
+  background: var(--ui-backdrop);
 }
 
 .account-modal .modal-content {
   border: 1px solid var(--ui-border);
-  border-radius: 14px;
+  border-radius: var(--ui-radius);
 }
 
 .account-modal .modal-body {

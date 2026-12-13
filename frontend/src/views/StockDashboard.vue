@@ -116,7 +116,7 @@
     </div>
 
     <!-- Edit Ticker Modal -->
-    <div v-if="showEditModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5)">
+    <div v-if="showEditModal" class="modal fade show d-block" tabindex="-1" style="background: var(--ui-backdrop)">
       <div class="modal-dialog modal-lg">
         <div class="modal-content border-0 shadow-lg">
           <div class="modal-header bg-primary text-white">
@@ -188,7 +188,7 @@
     </div>
 
     <!-- Asset Classes Management Modal -->
-    <div v-if="showAssetClassesModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5)">
+    <div v-if="showAssetClassesModal" class="modal fade show d-block" tabindex="-1" style="background: var(--ui-backdrop)">
       <div class="modal-dialog">
         <div class="modal-content border-0 shadow-lg">
           <div class="modal-header bg-dark text-white">
@@ -461,8 +461,8 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .action-panel {
-  background: #f8f9fa;
-  border-radius: 8px;
+  background: var(--ui-surface-soft);
+  border-radius: var(--ui-radius);
   padding: 1.5rem;
   margin-bottom: 1rem;
 }

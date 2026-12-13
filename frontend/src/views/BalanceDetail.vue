@@ -78,11 +78,11 @@
             </div>
 
             <!-- 2. Principal Evaluation Section (Highlighted) -->
-            <div class="p-3 px-sm-4 mb-4 rounded-4" style="background: rgba(128,128,128,0.05); border: 1px solid var(--ui-border);">
+            <div class="p-3 px-sm-4 mb-4 rounded-4" style="background: var(--ui-surface-soft); border: 1px solid var(--ui-border);">
               <div class="row align-items-center g-3">
                 <div class="col-12 col-md-auto flex-grow-1">
                   <span class="text-muted fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">현재 평가 자산</span>
-                  <div class="h2 fw-bold mb-0 tabular-nums text-success mt-1">₩{{ Math.round(totalAssetValue).toLocaleString() }}</div>
+                  <div class="h2 fw-bold mb-0 tabular-nums mt-1" style="color: var(--ui-text);">₩{{ Math.round(totalAssetValue).toLocaleString() }}</div>
                 </div>
                 <div v-if="detail.prev_day_asset_change != null" class="col-12 col-md-auto text-md-end ps-md-4 balance-prevday-col">
                   <span class="text-muted fw-bold text-uppercase" style="letter-spacing: 0.05em; font-size: 0.75rem;">전일 대비</span>
@@ -568,7 +568,7 @@
     <div class="modal fade" id="withdrawalModal" tabindex="-1">
       <div class="modal-dialog modal-lg">
         <div class="modal-content shadow border-0">
-          <div class="modal-header bg-warning border-0">
+          <div class="modal-header">
             <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
               <MaterialIcon name="savings" size="1.35rem" />
               출금 시뮬레이션
@@ -667,6 +667,7 @@ import { accountApi, portfolioApi, stockApi, userApi, getApiErrorMessage } from 
 import { pollUntilBalanceDetailFresh } from '../composables/useBalanceRefreshPolling'
 import { authStore } from '../stores/auth'
 import { getKstTodayDateInput, toKstDateInput } from '../utils/dateTime'
+import { getCategoryPalette, getChartChrome } from '../utils/chartTheme'
 import {
   formatPrevDayMoney,
   formatPrevDayPercent,
@@ -1063,12 +1064,9 @@ const chartOptions = computed(() => {
   }
 })
 
-/** 대시보드와 동일한 스타일의 팔레트 */
-const CHART_COLORS = [
-  '#6366f1', '#8b5cf6', '#06b6d4', '#10b981',
-  '#f59e0b', '#ec4899', '#3b82f6', '#14b8a6',
-  '#a855f7', '#64748b',
-]
+/** 사이트 공용 저채도 분류 팔레트(--color-category-*) + 기타용 뉴트럴 */
+const CHART_CHROME = getChartChrome()
+const CHART_COLORS = [...getCategoryPalette(), CHART_CHROME.neutral]
 
 const balanceCenterTextPlugin = {
   id: 'balanceCenterText',
@@ -1078,8 +1076,8 @@ const balanceCenterTextPlugin = {
     ctx.save()
     const centerX = width / 2
     const centerY = top + height / 2
-    ctx.font = 'bold 9px "JetBrains Mono", "IBM Plex Mono", monospace'
-    ctx.fillStyle = '#8b9bb4'
+    ctx.font = `600 9px ${CHART_CHROME.font}`
+    ctx.fillStyle = CHART_CHROME.muted
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText('ASSET MIX', centerX, centerY)
@@ -1131,7 +1129,7 @@ const doughnutChartConfig = computed(() => {
         data,
         backgroundColor: bg,
         borderWidth: 2,
-        borderColor: '#ffffff',
+        borderColor: getChartChrome().surface,
       },
     ],
   }
@@ -1148,7 +1146,7 @@ const doughnutOptions = {
       color: '#ffffff',
       anchor: 'center',
       align: 'center',
-      font: { weight: '700', size: 10, family: 'Inter, sans-serif' },
+      font: { weight: '700', size: 10, family: CHART_CHROME.font },
       formatter: (value, ctx) => {
         const v = Number(value)
         if (!Number.isFinite(v) || v <= 0) return null
@@ -1160,8 +1158,7 @@ const doughnutOptions = {
         return `${label}\n${pct.toFixed(0)}%`
       },
       textAlign: 'center',
-      textStrokeColor: 'rgba(0,0,0,0.7)',
-      textStrokeWidth: 2,
+      textStrokeWidth: 0,
     },
     tooltip: {
       callbacks: {
@@ -1350,11 +1347,8 @@ function relativeDeviationClass(item) {
   return pct >= 25 ? 'balance-relative-deviation--warn' : ''
 }
 
-/** PortfolioDetail / 대시보드 자산분류 도넛과 맞춘 팔레트 — 분류명마다 고정 색 */
-const ASSET_CLASS_TAG_COLORS = [
-  '#2a69d4', '#e84c3d', '#27ae60', '#f1c40f', '#9b59b6',
-  '#1abc9c', '#e67e22', '#34495e', '#7f8c8d', '#d35400',
-]
+/** 자산분류 뱃지 — 사이트 공용 분류 팔레트(--color-category-1..8)에서 분류명 해시로 고정 배정 */
+const ASSET_CLASS_TAG_COUNT = 8
 
 function assetClassLabel(ac) {
   if (ac == null || String(ac).trim() === '') return '미분류'
@@ -1365,18 +1359,15 @@ function assetClassColorIndex(ac) {
   const s = assetClassLabel(ac)
   let h = 0
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
-  return h % ASSET_CLASS_TAG_COLORS.length
+  return h % ASSET_CLASS_TAG_COUNT
 }
 
 function assetClassBadgeStyle(ac) {
-  const hex = ASSET_CLASS_TAG_COLORS[assetClassColorIndex(ac)]
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
+  const c = `var(--color-category-${assetClassColorIndex(ac) + 1})`
   return {
-    backgroundColor: `rgba(${r},${g},${b},0.14)`,
-    color: hex,
-    border: `1px solid rgba(${r},${g},${b},0.42)`,
+    backgroundColor: `color-mix(in srgb, ${c} 12%, var(--ui-surface))`,
+    color: `color-mix(in srgb, ${c} 85%, var(--ui-text))`,
+    border: `1px solid color-mix(in srgb, ${c} 35%, var(--ui-surface))`,
     fontSize: '0.7rem',
     fontWeight: '600',
   }
@@ -1729,7 +1720,7 @@ const withdrawalSimulation = computed(() => {
   color: var(--ui-text);
 }
 .balance-detail-summary {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: none;
 }
 /* md 미만(모바일)은 위아래로 쌓이므로 구분선이 필요 없다 — 좌우로 나란히 서는 md 이상에서만 표시 */
 @media (min-width: 768px) {
@@ -1752,7 +1743,7 @@ const withdrawalSimulation = computed(() => {
   color: var(--ui-alert-warning-text);
 }
 .balance-detail-icon-ring {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  box-shadow: none;
 }
 .balance-detail-icon-ring--account {
   width: 3.25rem;
@@ -1762,8 +1753,6 @@ const withdrawalSimulation = computed(() => {
 
 .text-profit { color: var(--ui-up) !important; font-weight: 600; }
 .text-loss { color: var(--ui-down) !important; font-weight: 600; }
-:global([data-theme="dark"]) .text-profit { color: #fb7185 !important; }
-:global([data-theme="dark"]) .text-loss { color: #60a5fa !important; }
 
 .text-danger.fw-bold { color: var(--ui-up) !important; }
 .text-primary.fw-bold { color: var(--ui-down) !important; }
@@ -1849,6 +1838,5 @@ const withdrawalSimulation = computed(() => {
     justify-content: center;
   }
 }
-.border-soft { border-color: rgba(0,0,0,0.06) !important; }
-:global([data-theme="dark"]) .border-soft { border-color: rgba(255,255,255,0.08) !important; }
+.border-soft { border-color: var(--ui-border) !important; }
 </style>

@@ -130,6 +130,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { portfolioApi, getApiErrorMessage } from '../api'
 import { authStore } from '../stores/auth'
 import PageLoadingPlaceholder from '../components/PageLoadingPlaceholder.vue'
+import { getCategoryPalette, getChartChrome } from '../utils/chartTheme'
 import { Doughnut } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -141,15 +142,14 @@ import {
 
 ChartJS.register(ArcElement, Tooltip, Legend, DoughnutController)
 
-const CHART_COLORS = [
-  'rgb(220, 53, 69)', 'rgb(13, 110, 253)', 'rgb(25, 135, 84)', 'rgb(255, 193, 7)',
-  'rgb(13, 202, 240)', 'rgb(111, 66, 193)', 'rgb(253, 126, 20)', 'rgb(214, 51, 132)',
-]
+/** 사이트 공용 저채도 분류 팔레트(--color-category-*) */
+const CHART_COLORS = getCategoryPalette()
+const CHART_CHROME = getChartChrome()
 
 function getChartData(pf) {
   const items = (pf.items || []).filter((i) => i.ratio != null && i.ratio !== '')
   if (items.length === 0) {
-    return { labels: ['없음'], datasets: [{ data: [100], backgroundColor: ['#dee2e6'] }] }
+    return { labels: ['없음'], datasets: [{ data: [100], backgroundColor: [CHART_CHROME.grid] }] }
   }
   return {
     labels: items.map((i) => `${i.name} (${Number(i.ratio)}%)`),
@@ -169,7 +169,7 @@ const chartOptions = {
   plugins: {
     legend: {
       position: 'right',
-      labels: { boxWidth: 12, font: { size: 11 }, color: '#8b9bb4' },
+      labels: { boxWidth: 12, font: { size: 11, family: CHART_CHROME.font }, color: CHART_CHROME.muted },
     },
     tooltip: {
       callbacks: {

@@ -35,10 +35,9 @@ defineProps({
 
 .skeleton-line,
 .skeleton-box {
-  position: relative;
-  overflow: hidden;
-  background: #e9ecef;
-  border-radius: 8px;
+  background: var(--ui-surface-soft);
+  border-radius: var(--ui-radius-sm);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
 }
 
 .skeleton-line {
@@ -50,27 +49,16 @@ defineProps({
   height: 74px;
 }
 
-.skeleton-line::after,
-.skeleton-box::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0) 100%);
-  animation: shimmer 1.2s infinite;
+/* 플랫 스켈레톤: 그라데이션 시머 대신 단색 펄스 */
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
-@keyframes shimmer {
-  100% { transform: translateX(100%); }
-}
-
-:root[data-theme="dark"] .skeleton-line,
-:root[data-theme="dark"] .skeleton-box {
-  background: var(--ui-surface-soft, #1a253b);
-}
-
-:root[data-theme="dark"] .skeleton-line::after,
-:root[data-theme="dark"] .skeleton-box::after {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0) 100%);
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line,
+  .skeleton-box {
+    animation: none;
+  }
 }
 </style>
