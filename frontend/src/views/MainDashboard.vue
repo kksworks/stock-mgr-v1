@@ -192,6 +192,17 @@
                         <span class="dashboard-kpi-pct" :class="pctFlagClass(group.prev_day_change_sum)">{{ formatPrevDayPercent(group.prev_day_return_vs_principal_pct) }}</span>
                       </div>
                     </div>
+                    <div v-if="groupMaxDeviation(group)" class="dashboard-group-kpi-item">
+                      <div class="dashboard-group-kpi-label">최대 이격도</div>
+                      <div class="dashboard-group-kpi-value" :class="groupDeviationValueClass(groupMaxDeviation(group).pct)">
+                        {{ groupMaxDeviation(group).pct.toFixed(1) }}%
+                      </div>
+                      <div
+                        v-if="group.items.length > 1"
+                        class="dashboard-group-kpi-sub text-truncate"
+                        :title="groupMaxDeviation(group).accountName"
+                      >{{ groupMaxDeviation(group).accountName }}</div>
+                    </div>
                   </div>
                 </div>
 
@@ -1798,6 +1809,27 @@ function accountMaxDeviationPct(acc) {
   return found ? max : null
 }
 
+/**
+ * 통합(분류 그룹) 보기의 최대 이격도: 하위 계좌별 최대 이격도(accountMaxDeviationPct) 중 가장 큰 값과 해당 계좌.
+ * 목표 비중이 있는 계좌가 하나도 없으면 null.
+ */
+function groupMaxDeviation(group) {
+  let best = null
+  for (const acc of group?.items || []) {
+    const pct = accountMaxDeviationPct(acc)
+    if (pct == null) continue
+    if (!best || pct > best.pct) {
+      best = { pct, accountName: acc?.account?.account_name || '' }
+    }
+  }
+  return best
+}
+
+/** 그룹 KPI 값 색: 계좌 행 플래그와 같은 25% 기준 — 넘으면 경고색, 아니면 보조 텍스트색 */
+function groupDeviationValueClass(pct) {
+  return Number.isFinite(pct) && pct >= 25 ? 'dashboard-group-kpi-value--warn' : 'dashboard-group-kpi-value--muted'
+}
+
 /** 이격도(목표 대비 상대 %) 값이 클수록(리밸런싱 필요도가 높을수록) 경고 플래그로 강조. 25%는 리밸런싱 밴드로 흔히 쓰는 "5/25 규칙"의 상대 기준을 따름 */
 function deviationClass(pct) {
   if (!Number.isFinite(pct)) return ''
@@ -2030,11 +2062,28 @@ function isSharedAccount(acc) {
   gap: 0.6rem 1rem;
 }
 
+/* KPI가 최대 5개(총 평가 · 투자 원금 · 평가 손익 · 전일대비 · 최대 이격도) — 폭에 맞춰 자동 배치, 넓은 화면은 한 줄 */
 @media (min-width: 576px) {
   .dashboard-group-kpi-row {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 0.5rem 1.25rem;
   }
+}
+
+.dashboard-group-kpi-value--muted {
+  color: var(--ui-text-subtle);
+}
+
+.dashboard-group-kpi-value--warn {
+  color: var(--ui-alert-warning-text);
+}
+
+/* 최대 이격도를 낸 계좌 이름 (그룹에 계좌가 2개 이상일 때만) */
+.dashboard-group-kpi-sub {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ui-text-muted);
+  line-height: 1.3;
 }
 
 .dashboard-group-kpi-item {
